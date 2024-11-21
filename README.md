@@ -1,6 +1,8 @@
 # Empty Project Template
 ## Authors
 - Tomas Salaz
+- Anthony Ivanov
+- 
 
 
 Inside your project you should have the following structure:
