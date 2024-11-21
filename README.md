@@ -2,7 +2,7 @@
 ## Authors
 - Tomas Salaz
 - Anthony Ivanov
-- 
+- Oscar McCoy
 
 
 Inside your project you should have the following structure:
