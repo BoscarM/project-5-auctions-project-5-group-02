@@ -3,6 +3,7 @@
 - Tomas Salaz
 - Anthony Ivanov
 - Oscar McCoy
+- Adam Fasulo
 
 
 Inside your project you should have the following structure:
