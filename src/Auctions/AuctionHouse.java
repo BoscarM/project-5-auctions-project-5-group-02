@@ -1,6 +1,7 @@
 package Auctions;
 
 import java.io.*;
+import java.nio.Buffer;
 import java.util.*;
 import java.net.*;
 
@@ -10,6 +11,7 @@ public class AuctionHouse {
     private final int port;
     private final String bankHost;
     private final int bankPort;
+    private boolean activelyBidding = false;
 
     public  AuctionHouse (String name, int port, String bankHost, int bankPort) {
         this.name = name;
@@ -21,7 +23,21 @@ public class AuctionHouse {
     }
 
     // Initialize items for auction house
-    private void initItems() {}
+    private void initItems() {
+        try (BufferedReader reader = new BufferedReader(new FileReader("items.txt"))) {
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                String[] itemList = line.split(",");
+                int itemID = Integer.parseInt(itemList[0]);
+                String itemDescription = itemList[1];
+                double minBid = Double.parseDouble(itemList[2]);
+                items.add(new Item(itemID, itemDescription, minBid));
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
     //Start the Server and Handle Agent Connections
     private void startServer() throws IOException {
@@ -43,8 +59,21 @@ public class AuctionHouse {
             out.println("REGISTER_AUCTION_HOUSE " + name + ' ' + port);
             System.out.println("REGISTER_AUCTION_HOUSE " + name + ' ' + port);
 
+            // Logging
+            System.out.println("[LOG] Auction house " + name + " registered with the bank.");
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    // Deregister
+    private void deregisterWithBank() {
+        try (Socket socket = new Socket(bankHost, bankPort);
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+            out.println("DEREGISTER_AUCTION_HOUSE " + name);
+            System.out.println("Auction house " + name + " deregistered with bank.");
+        } catch (IOException e) {
+            System.err.println("Unsuccessful deregistering of auction house with the bank: " + e.getMessage());
         }
     }
 
@@ -56,11 +85,42 @@ public class AuctionHouse {
         return sb.toString();
     }
 
-    public synchronized String placeBid (int itemID, double bid, String agentName){
+    // Notify if someone has been outbid
+    private void outbidNotification(String agentName, int itemID) {
+        System.out.println("Notifying " + agentName + " of being outbid on item " + itemID);
+        // ADD LOGIC FOR COMMUNICATING THE MESSAGE.
+    }
+
+    public synchronized String placeBid(int itemID, double bid, String agentName){
         for (Item item: items) {
             if (item.getId() == itemID) {
                 if (bid > item.getCurrentBid()){
+                    String previousBidder = item.getHighestBidder();
                     item.setCurrentBid(bid, agentName);
+
+                    // Logging
+                    System.out.println("[LOG] Bid of " + bid + " placed by " + agentName + " on item " + itemID);
+
+                    if (previousBidder != null) {
+                        outbidNotification(previousBidder, itemID);
+                    }
+
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(30000); // Wait 30 sec
+                            synchronized (this) {
+                                if (item.getHighestBidder().equals(agentName)) {
+                                    items.remove(item);
+
+                                    // Logging
+                                    System.out.println("[LOG] Item " + itemID + " sold to " + agentName);
+                                    System.out.println("Item sold.");
+                                }
+                            }
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                    }).start();
                     return "BID_ACCEPTED";
                 }
                 return "BID_REJECTED";
@@ -70,6 +130,21 @@ public class AuctionHouse {
         return "BID_REJECTED";
     }
 
+    public synchronized void setActivelyBidding(boolean isActive) {
+        this.activelyBidding = isActive;
+    }
+
+    private void waitForSafeExit() {
+        while (activelyBidding) {
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+
+        System.out.println("No active bids. Safe to exit.");
+    }
     public static void main(String[] args) {
         if (args.length < 4) {
             System.out.println("USAGE: java AuctionHouse <name> <port> <bankHost> <bankPort>");
@@ -150,6 +225,11 @@ public class AuctionHouse {
             this.currentBid = currentBid;
             this.highestBidder = highestBidder;
         }
+
+        public String getHighestBidder() {
+            return highestBidder == null ? "No Bidder" : highestBidder;
+        }
+
         @Override
         public String toString() {
             return "Item ID: " + id + ", Description: " + description + ", Minimum Bid: " + minimumBid +
