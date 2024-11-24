@@ -138,7 +138,6 @@ public class AuctionHouse {
                                 // Logging
                                 System.out.println("[LOG] Item " + itemID + " sold to " + agentName);
 
-                                transferFunds(agentName, bid);
                             }
                         }
                     } catch (InterruptedException e) {
@@ -166,22 +165,6 @@ public class AuctionHouse {
         }
 
         System.out.println("No active bids. Safe to exit.");
-    }
-
-    private void transferFunds (String agentName, double amount){
-        try(Socket bankSocket = new Socket(bankHost, bankPort);
-        PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
-        BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()))){
-
-            // Tell bank to transfer funds from agent to auction house
-            out.println("TRANSFER_FUNDS " + agentName + " " + name + " " + amount);
-            String bankResponse = in.readLine();
-            System.out.println("[LOG] Bank response = " + bankResponse);
-
-        } catch (IOException e){
-            e.printStackTrace();
-            System.err.println("ERROR: Could not transfer funds for completed auction.");
-        }
     }
 
     public static void main(String[] args) {
