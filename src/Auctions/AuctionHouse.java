@@ -94,36 +94,56 @@ public class AuctionHouse {
     public synchronized String placeBid(int itemID, double bid, String agentName){
         for (Item item: items) {
             if (item.getId() == itemID) {
-                if (bid > item.getCurrentBid()){
-                    String previousBidder = item.getHighestBidder();
-                    item.setCurrentBid(bid, agentName);
 
-                    // Logging
-                    System.out.println("[LOG] Bid of " + bid + " placed by " + agentName + " on item " + itemID);
+                if (bid < item.getMinimumBid()) {
+                    return "ERROR: Bid is below the minimum bid";
+                }
+                if (bid <= item.getCurrentBid()) {
+                    return "ERROR: Bid must be higher than the current bid.";
+                }
 
-                    if (previousBidder != null) {
-                        outbidNotification(previousBidder, itemID);
+                try (Socket bankSocket = new Socket(bankHost, bankPort);
+                     PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
+                     BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()))) {
+
+                    out.println("BLOCK FUNDS " + agentName + " " + bid);
+                    String bankResponse = in.readLine();
+
+                    if (!bankResponse.startsWith("Funds blocked")) {
+                        return "ERROR: Unable to block funds. " + bankResponse;
                     }
 
-                    new Thread(() -> {
-                        try {
-                            Thread.sleep(30000); // Wait 30 sec
-                            synchronized (this) {
-                                if (item.getHighestBidder().equals(agentName)) {
-                                    items.remove(item);
-
-                                    // Logging
-                                    System.out.println("[LOG] Item " + itemID + " sold to " + agentName);
-                                    System.out.println("Item sold.");
-                                }
-                            }
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-                    }).start();
-                    return "BID_ACCEPTED";
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    return "ERROR: Could not contact bank to block funds.";
                 }
-                return "BID_REJECTED";
+
+                String previousBidder = item.getHighestBidder();
+                item.setCurrentBid(bid, agentName);
+
+                // Logging
+                System.out.println("[LOG] Bid of " + bid + " placed by " + agentName + " on item " + itemID);
+
+                if (previousBidder != null) {
+                    outbidNotification(previousBidder, itemID);
+                }
+
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(30000); // Wait 30 sec
+                        synchronized (this) {
+                            if (item.getHighestBidder().equals(agentName)) {
+                                items.remove(item);
+
+                                // Logging
+                                System.out.println("[LOG] Item " + itemID + " sold to " + agentName);
+                            }
+                        }
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }).start();
+                return "BID_ACCEPTED";
             }
         }
         //Item Not Found
@@ -186,16 +206,30 @@ public class AuctionHouse {
                     String command = actions[0];
                     String response = "";
 
-                    switch (command){
+                    switch (command) {
                         case "GET_ITEMS" -> {
                             response = auctionHouse.getItems();
+                        }
+                        case "PLACE_BID" -> {
+                            if (actions.length < 3) {
+                                response = "ERROR: Invalid PLACE_BID command. Usage: PLACE_BID <itemId> <bidAmount>";
+                            } else {
+                                int itemID = Integer.parseInt(actions[1]);
+                                double bidAmount = Double.parseDouble(actions[2]);
+                                String agentName = socket.getInetAddress().getHostName();
+                                response = auctionHouse.placeBid(itemID, bidAmount, agentName);
+                            }
+                        }
+                        case "QUIT" -> {
+                            response = "Disconnecting from the Auction House. Goodbye.";
                             break;
                         }
-                        /*IMPLEMENT OTHER CASES*/
-
-
+                        default -> {
+                            response = "ERROR: Unknown Command";
+                        }
                     }
                     out.println(response);
+                    if (command.equals("QUIT")) break;
                 }
 
             } catch (IOException e){
@@ -221,6 +255,8 @@ public class AuctionHouse {
         }
         public int getId() {return id;}
         public double getCurrentBid() {return currentBid;}
+        public double getMinimumBid() {return minimumBid;}
+
         public void setCurrentBid(double currentBid, String highestBidder) {
             this.currentBid = currentBid;
             this.highestBidder = highestBidder;
