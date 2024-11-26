@@ -28,14 +28,22 @@ public class AuctionHouse {
             String line;
 
             while ((line = reader.readLine()) != null) {
-                String[] itemList = line.split(",");
-                int itemID = Integer.parseInt(itemList[0]);
-                String itemDescription = itemList[1];
-                double minBid = Double.parseDouble(itemList[2]);
+                String[] itemList = line.split("\\|");
+                if (itemList.length != 3) {
+                    System.err.println("Invalid item format on line: " + line);
+                    continue;
+                }
+
+                int itemID = Integer.parseInt(itemList[0].trim());
+                String itemDescription = itemList[1].trim();
+                double minBid = Double.parseDouble(itemList[2].trim());
+
                 items.add(new Item(itemID, itemDescription, minBid));
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Error reading in items file: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            System.err.println("Invalid number format in items file: " + e.getMessage());
         }
     }
 
