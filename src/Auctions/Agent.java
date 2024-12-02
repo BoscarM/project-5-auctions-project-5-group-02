@@ -5,8 +5,8 @@ import java.util.*;
 import java.net.*;
 
 public class Agent {
-    private static String bankHost = "";
-    private static int bankPort = 0;
+    private static String bankHost = "localhost";
+    private static int bankPort = 5678;
     private static String agentName;
     private static double initialBalance;
     private static boolean activelyBidding = false;
@@ -31,7 +31,7 @@ public class Agent {
 
             try(Socket socket = new Socket(auctionHost, auctionPort);
                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-                PrintWriter out = new PrintWriter(socket.getOutputStream(), true);){
+                PrintWriter out = new PrintWriter(socket.getOutputStream(), true)){
 
                 System.out.println("Connected to " + auctionHost + ":" + auctionPort + "\n");
                 System.out.println("Enter Commands ie. GET_ITEMS or  PLACE_BID <itemId> <bidAmount> ");
@@ -61,10 +61,15 @@ public class Agent {
     }
 
     private static void registerWithBank() throws IOException {
+        System.out.println("Connecting to the bank at " + bankHost + ":" + bankPort);
         try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);){
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
 
             out.println("REGISTER_AGENT " + agentName + " " + initialBalance);
+            System.out.println("Agent registered successfully with the bank.");
+        } catch (IOException e) {
+            System.err.println("Failed to connect to the bank: " + e.getMessage());
+            throw e;
         }
     }
 
