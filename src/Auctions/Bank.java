@@ -1,7 +1,6 @@
 package Auctions;
 
 import java.io.*;
-import java.util.*;
 import java.net.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -45,7 +44,7 @@ public class Bank {
         if (accounts.get(accountName) < balance) return "ERROR: Insufficient Funds";
 
         accounts.put(accountName, accounts.get(accountName) - balance);
-        blockedFunds.put(accountName, blockedFunds.getOrDefault(accountName, 0.0) + balance);
+        blockedFunds.put(accountName, blockedFunds.get(accountName) - balance);
 
         // Logging in case errors happen before return statement
         System.out.println("[LOG] Funds blocked for " + accountName + ", Curr Balance " + balance);
@@ -85,6 +84,15 @@ public class Bank {
         // Logging in case errors happen before return statement
         System.out.println("[LOG] Successfully transferred " + amount + " from " + fromAccount + " to " + toAccount);
         return "Successfully transferred " + amount + " from " + fromAccount + " to " + toAccount;
+    }
+
+    public synchronized String getBalance(String accountName) {
+        if (!accounts.containsKey(accountName)) {
+            return "ERROR: Account does not exist.";
+        }
+        double balance = accounts.get(accountName);
+        double blocked = blockedFunds.getOrDefault(accountName, 0.0);
+        return "Total: " + (balance + blocked) + ", Blocked: " + blocked + ", Available: " + balance;
     }
 
     // Store auction house's hose and port info
@@ -139,6 +147,8 @@ public class Bank {
                             response = bank.auctionHouseRegister(actions[1], actions[2], Integer.parseInt(actions[3]));
                         case "GET_AUCTION_HOUSES" ->
                             response = bank.getAuctionHouses();
+                        case "GET_BALANCE" ->
+                            response = bank.getBalance(actions[1]);
                         default ->
                             response = "ERROR! UNKNOWN COMMAND";
                     }
