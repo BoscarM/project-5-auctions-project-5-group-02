@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class Bank {
 
-    //Maps for tracking balances, String holds the account number ie. 'Client 1'
+    //Maps for tracking balances, String holds the account number i.e. 'Client 1'
     //                           Double holds the dollar amount
     private ConcurrentHashMap<String , Double> accounts = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String , Double> blockedFunds = new ConcurrentHashMap<>();
@@ -127,10 +127,12 @@ public class Bank {
 
         @Override
         public void run() {
+            BufferedReader in  = null;
+            PrintWriter out = null;
             //Try Statement Inits the Input/Output Streams
             try {
-                BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
+                in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+                out = new PrintWriter(clientSocket.getOutputStream(), true);
 
                 String request;
                 while ((request = in.readLine()) != null) {
@@ -140,34 +142,57 @@ public class Bank {
                     String response = "";
 
                     //Need to Add Error Catching
-                    switch (command) {
-                        case "CREATE_ACCOUNT" ->
-                            response = bank.createAccount(actions[1], Double.parseDouble(actions[2]));
-                        case "BLOCK_FUNDS" ->
-                            response = bank.blockFunds(actions[1], Double.parseDouble(actions[2]));
-                        case "UNBLOCK_FUNDS" ->
-                            response = bank.unblockFunds(actions[1], Double.parseDouble(actions[2]));
-                        case "TRANSFER_FUNDS" ->
-                            response = bank.transferFunds(actions[1], actions[2], Double.parseDouble(actions[3]));
-                        case "REGISTER_AUCTION_HOUSE" ->{
-                            if (actions.length != 4){
-                                System.out.println("ERROR: REGISTER_AUCTION_HOUSE requires 4 arguments: <REGISTER> <name> <host> <port>");
-                            } else {
-                                response = bank.auctionHouseRegister(actions[1], actions[2], Integer.parseInt(actions[3]));
+                    try {
+                        switch (command) {
+                            case "CREATE_ACCOUNT" ->
+                                    response = bank.createAccount(actions[1], Double.parseDouble(actions[2]));
+                            case "BLOCK_FUNDS" ->
+                                    response = bank.blockFunds(actions[1], Double.parseDouble(actions[2]));
+                            case "UNBLOCK_FUNDS" ->
+                                    response = bank.unblockFunds(actions[1], Double.parseDouble(actions[2]));
+                            case "TRANSFER_FUNDS" ->
+                                    response = bank.transferFunds(actions[1], actions[2], Double.parseDouble(actions[3]));
+                            case "REGISTER_AUCTION_HOUSE" ->{
+                                if (actions.length != 4){
+                                    System.out.println("ERROR: REGISTER_AUCTION_HOUSE requires 4 arguments: <REGISTER> <name> <host> <port>");
+                                } else {
+                                    response = bank.auctionHouseRegister(actions[1], actions[2], Integer.parseInt(actions[3]));
+                                }
                             }
+                            case "GET_AUCTION_HOUSES" ->
+                                    response = bank.getAuctionHouses();
+                            case "GET_BALANCE" ->
+                                    response = bank.getBalance(actions[1]);
+                            default ->
+                                    response = "ERROR! UNKNOWN COMMAND";
                         }
-                        case "GET_AUCTION_HOUSES" ->
-                            response = bank.getAuctionHouses();
-                        case "GET_BALANCE" ->
-                            response = bank.getBalance(actions[1]);
-                        default ->
-                            response = "ERROR! UNKNOWN COMMAND";
+                    } catch (NumberFormatException e) {
+                        response = "ERROR! Invalid number format.";
+                        System.err.println("[LOG] NumberFormatException: " + e.getMessage());
+                    } catch (ArrayIndexOutOfBoundsException e) {
+                        response = "ERROR! Missing args.";
+                        System.err.println("[LOG] ArrayIndexOutOfBoundsException: " + e.getMessage());
                     }
+
                     out.println(response);
                     System.out.println("[LOG] Processed command: " + command + " | Response: " + response);
                 }
             } catch (IOException e) {
-                e.printStackTrace();
+                System.err.println("[LOG] IOException in BankHandler: " + e.getMessage());
+            } finally {
+                try {
+                    if (in != null) {
+                        in.close();
+                    }
+
+                    if (out != null) {
+                        out.close();
+                    }
+
+                    clientSocket.close();
+                } catch (IOException e) {
+                    System.err.println("[LOG] Failed to close all resources in BankHandler: " + e.getMessage());
+                }
             }
         }
     }

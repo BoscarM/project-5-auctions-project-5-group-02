@@ -37,10 +37,12 @@ public class Agent {
     }
 
     private static void interactWithAuctionHouse(String auctionHost, int auctionPort) {
-        try (Socket socket = new Socket(auctionHost, auctionPort);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-             Scanner scanner = new Scanner(System.in)) {
+        Socket socket = null;
+        try {
+            socket = new Socket(auctionHost, auctionPort);
+            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+            Scanner scanner = new Scanner(System.in);
 
             System.out.println("Connected to Auction House at " + auctionHost + ":" + auctionPort);
             System.out.println("Available Commands:");
@@ -53,7 +55,7 @@ public class Agent {
                 System.out.print("> ");
                 String command = scanner.nextLine().trim();
 
-                // handle commands
+                // Handle commands
                 if (command.equalsIgnoreCase("GET_ITEMS") || command.equalsIgnoreCase("QUIT")) {
                     out.println(command);
                 } else if (command.startsWith("PLACE_BID")) {
@@ -71,7 +73,6 @@ public class Agent {
                         continue;
                     }
                 } else if (command.equalsIgnoreCase("GET_BALANCE")) {
-                    // get balance from the bank
                     String balance = getBalanceFromBank();
                     System.out.println(balance);
                     continue;
@@ -80,7 +81,7 @@ public class Agent {
                     continue;
                 }
 
-                // handle responses from the auction house
+                // Handle responses from the auction house
                 String response;
                 while ((response = in.readLine()) != null) {
                     System.out.println("Response: " + response);
@@ -99,6 +100,14 @@ public class Agent {
             }
         } catch (IOException e) {
             System.err.println("ERROR: Could not connect to the Auction House. " + e.getMessage());
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (IOException e) {
+                    System.err.println("Failed to close the socket to the Auction House: " + e.getMessage());
+                }
+            }
         }
     }
 
@@ -118,15 +127,25 @@ public class Agent {
     }
 
     private static void registerWithBank() throws IOException {
-        System.out.println("Connecting to the bank at " + bankHost + ":" + bankPort);
-        try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+        Socket socket = null;
+
+        try {
+            socket = new Socket(bankHost, bankPort);
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("REGISTER_AGENT " + agentName + " " + initialBalance);
             System.out.println("Agent registered successfully with the bank.");
         } catch (IOException e) {
-            System.err.println("Failed to connect to the bank: " + e.getMessage());
+            System.err.println("Unsuccessful registration with the bank: " + e.getMessage());
             throw e;
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (IOException e) {
+                    System.err.println("Failed to close the bank socket: " + e.getMessage());
+                }
+            }
         }
     }
 
@@ -176,13 +195,24 @@ public class Agent {
     }
 
     private static void deregisterWithBank() {
-        try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+        Socket socket = null;
+
+        try {
+            socket = new Socket(bankHost, bankPort);
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("DEREGISTER_AGENT " + agentName);
             System.out.println("Agent " + agentName + " deregistered with the bank.");
         } catch (IOException e) {
             System.err.println("Unsuccessful deregistering with bank: " + e.getMessage());
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (IOException e) {
+                    System.err.println("Failed to close the bank socket: " + e.getMessage());
+                }
+            }
         }
     }
 }

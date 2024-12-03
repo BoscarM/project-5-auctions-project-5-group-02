@@ -78,12 +78,16 @@ public class AuctionHouse {
 
     // Deregister
     private void deregisterWithBank() {
-        try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+        try {
+            Socket socket = new Socket(bankHost, bankPort);
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+
             out.println("DEREGISTER_AUCTION_HOUSE " + name);
             System.out.println("Auction house " + name + " deregistered with bank.");
+            //Optionally uncomment this line if we need to close the socket.
+            //socket.close();
         } catch (IOException e) {
-            System.err.println("Unsuccessful deregistering of auction house with the bank: " + e.getMessage());
+            System.err.println("Cannot deregister with bank: " + e.getMessage());
         }
     }
 
@@ -112,20 +116,25 @@ public class AuctionHouse {
                     return "ERROR: Bid must be higher than the current bid.";
                 }
 
-                try (Socket bankSocket = new Socket(bankHost, bankPort);
-                     PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
-                     BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()))) {
+                try {
+                    Socket bankSocket = new Socket(bankHost, bankPort);
+                    PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()));
 
                     out.println("BLOCK FUNDS " + agentName + " " + bid);
                     String bankResponse = in.readLine();
 
                     if (!bankResponse.startsWith("Funds blocked")) {
-                        return "ERROR: Unable to block funds. " + bankResponse;
+                        return "ERROR! UNABLE TO BLOCK FUNDS. " + bankResponse;
                     }
 
+                    // Optionally uncomment these lines if we need to close the sockets and writers.
+                    //in.close();
+                    //out.close();
+                    //bankSocket.close();
                 } catch (IOException e) {
                     e.printStackTrace();
-                    return "ERROR: Could not contact bank to block funds.";
+                    return "ERROR! UNABLE TO CONTACT BANK TO BLOCK FUNDS.";
                 }
 
                 String previousBidder = item.getHighestBidder();
@@ -209,8 +218,9 @@ public class AuctionHouse {
 
         @Override
         public void run() {
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-                PrintWriter out = new PrintWriter(socket.getOutputStream(), true)){
+            try {
+                BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
                 String request;
                 while ((request = in.readLine()) != null) {
@@ -219,12 +229,10 @@ public class AuctionHouse {
                     String response = "";
 
                     switch (command) {
-                        case "GET_ITEMS" -> {
-                            response = auctionHouse.getItems();
-                        }
+                        case "GET_ITEMS" -> response = auctionHouse.getItems();
                         case "PLACE_BID" -> {
                             if (actions.length < 3) {
-                                response = "ERROR: Invalid PLACE_BID command. Usage: PLACE_BID <itemId> <bidAmount>";
+                                response = "ERROR! Invalid command.";
                             } else {
                                 int itemID = Integer.parseInt(actions[1]);
                                 double bidAmount = Double.parseDouble(actions[2]);
@@ -233,18 +241,22 @@ public class AuctionHouse {
                             }
                         }
                         case "QUIT" -> {
-                            response = "Disconnecting from the Auction House. Goodbye.";
+                            response = "Disconnecting from the Auction House.";
                             break;
                         }
-                        default -> {
-                            response = "ERROR: Unknown Command";
-                        }
+                        default -> response = "ERROR! Unknown command.";
                     }
-                    out.println(response);
-                    if (command.equals("QUIT")) break;
-                }
 
-            } catch (IOException e){
+                    out.println(response);
+
+                    if (command.equals("QUIT")) {
+                        break;
+                    }
+                }
+                //Optionally uncomment this line if we need to close the reader/writers.
+                in.close();
+                out.close();
+            } catch (IOException e) {
                 e.printStackTrace();
             }
         }
