@@ -18,9 +18,8 @@ public class Agent {
         //Bank Registry
         registerWithBank();
 
-        //get auction houses
-        String auctionHouses = getAuctionHouses();
-        System.out.println( "Auction Houses:\n" + auctionHouses);
+        String auctionHousesList = getAuctionHouses();
+        System.out.println("Auction Houses:\n" + auctionHousesList);
 
         //Connect to Auction Houses
         try (Scanner scanner = new Scanner(System.in)) {
@@ -29,34 +28,92 @@ public class Agent {
             System.out.println("Enter the Auction House port:");
             int auctionPort = scanner.nextInt();
 
-            try(Socket socket = new Socket(auctionHost, auctionPort);
-                BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-                PrintWriter out = new PrintWriter(socket.getOutputStream(), true)){
+            // interact w the selected auction house
+            interactWithAuctionHouse(auctionHost, auctionPort);
+        } finally {
+            // cleanup
+            deregisterWithBank();
+        }
+    }
 
-                System.out.println("Connected to " + auctionHost + ":" + auctionPort + "\n");
-                System.out.println("Enter Commands ie. GET_ITEMS or  PLACE_BID <itemId> <bidAmount> ");
+    private static void interactWithAuctionHouse(String auctionHost, int auctionPort) {
+        try (Socket socket = new Socket(auctionHost, auctionPort);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             Scanner scanner = new Scanner(System.in)) {
 
-                while (true){
-                    String command = scanner.nextLine();
+            System.out.println("Connected to Auction House at " + auctionHost + ":" + auctionPort);
+            System.out.println("Available Commands:");
+            System.out.println("  GET_ITEMS - Fetch the list of items for auction.");
+            System.out.println("  PLACE_BID <itemId> <bidAmount> - Place a bid on an item.");
+            System.out.println("  GET_BALANCE - Check your current account balance.");
+            System.out.println("  QUIT - Exit the auction house connection.");
+
+            while (true) {
+                System.out.print("> ");
+                String command = scanner.nextLine().trim();
+
+                // handle commands
+                if (command.equalsIgnoreCase("GET_ITEMS") || command.equalsIgnoreCase("QUIT")) {
                     out.println(command);
-                    String response = in.readLine();
-
-                    while ((response = in.readLine()) != null) {
-                        switch (response) {
-                            case "ACCEPTED" -> System.out.println("Bid accepted!");
-                            case "REJECTED" -> System.out.println("Bid rejected.");
-                            case "OUTBID" -> System.out.println("You have been outbid by another bidder.");
-                            case "WINNER" -> {
-                                System.out.println("You won the auction!");
-                                double amount = 0; // Get winning bid amount
-                                transferFunds(auctionHost, amount);
-                            }
-                            default -> System.out.println("INVALID RESPONSE: " + response);
-                        }
+                } else if (command.startsWith("PLACE_BID")) {
+                    String[] parts = command.split(" ");
+                    if (parts.length != 3) {
+                        System.out.println("ERROR: Invalid PLACE_BID command. Usage: PLACE_BID <itemId> <bidAmount>");
+                        continue;
                     }
+                    try {
+                        Integer.parseInt(parts[1]);
+                        Double.parseDouble(parts[2]);
+                        out.println(command);
+                    } catch (NumberFormatException e) {
+                        System.out.println("ERROR: Item ID and bid amount must be numbers.");
+                        continue;
+                    }
+                } else if (command.equalsIgnoreCase("GET_BALANCE")) {
+                    // get balance from the bank
+                    String balance = getBalanceFromBank();
+                    System.out.println(balance);
+                    continue;
+                } else {
+                    System.out.println("ERROR: Unknown command. Please try again.");
+                    continue;
+                }
+
+                // handle responses from the auction house
+                String response;
+                while ((response = in.readLine()) != null) {
+                    System.out.println("Response: " + response);
+
+                    if (response.startsWith("WINNER")) {
+                        handleWinnerNotification(response, auctionHost);
+                        break;
+                    }
+                    if (!response.startsWith("OUTBID")) break;
+                }
+
+                if (command.equalsIgnoreCase("QUIT")) {
+                    System.out.println("Disconnected from the Auction House.");
+                    break;
                 }
             }
+        } catch (IOException e) {
+            System.err.println("ERROR: Could not connect to the Auction House. " + e.getMessage());
+        }
+    }
 
+    private static void handleWinnerNotification(String response, String auctionHost) {
+        System.out.println("You won the auction!");
+        String[] parts = response.split(" ");
+        if (parts.length == 2) {
+            try {
+                double amount = Double.parseDouble(parts[1]);
+                transferFunds(auctionHost, amount);
+            } catch (NumberFormatException e) {
+                System.err.println("ERROR: Invalid amount in WINNER response: " + response);
+            }
+        } else {
+            System.err.println("ERROR: Malformed WINNER response: " + response);
         }
     }
 
@@ -73,17 +130,6 @@ public class Agent {
         }
     }
 
-    private static void deregisterWithBank() {
-        try (Socket socket = new Socket(bankHost, bankPort);
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
-
-            out.println("DEREGISTER_AGENT " + agentName);
-            System.out.println("Agent " + agentName + " deregistered with the bank.");
-        } catch (IOException e) {
-            System.err.println("Unsuccessful deregistering with bank: " + e.getMessage());
-        }
-    }
-
     private static String getAuctionHouses() throws IOException {
         try (Socket socket = new Socket(bankHost, bankPort);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
@@ -96,34 +142,8 @@ public class Agent {
         }
     }
 
-    private static void transferFunds(String name, double amount) {
-        try (Socket socket = new Socket(bankHost, bankPort);
-        PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
-            out.println("TRANSFER_FUNDS " + agentName + " " + name + " " + amount);
-            System.out.println("Transferred " + amount + " to " + name);
-        } catch (IOException e) {
-            System.err.println("Failed to transfer funds: " + e.getMessage());
-        }
-    }
-
-    public void setActivelyBidding(boolean isActive) {
-        activelyBidding = isActive;
-    }
-
-    private static void waitForSafeExit() {
-        while (activelyBidding) {
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
-        System.out.println("No active bids. Safe to exit");
-    }
-
     private static void parseAuctionHouses(String ahList) {
         String[] lines = ahList.split("\n");
-
         for (String line : lines) {
             String[] parts = line.split(" -> ");
             if (parts.length == 2) {
@@ -132,7 +152,37 @@ public class Agent {
         }
     }
 
-    private static String getAuctionHouseAddress(String name) {
-        return auctionHouses.getOrDefault(name, "Unknown");
+    private static String getBalanceFromBank() {
+        try (Socket socket = new Socket(bankHost, bankPort);
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+            out.println("GET_BALANCE " + agentName);
+            return in.readLine();
+        } catch (IOException e) {
+            return "ERROR: Unable to retrieve balance. " + e.getMessage();
+        }
+    }
+
+    private static void transferFunds(String auctionHost, double amount) {
+        try (Socket socket = new Socket(bankHost, bankPort);
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+
+            out.println("TRANSFER_FUNDS " + agentName + " " + auctionHost + " " + amount);
+            System.out.println("Transferred " + amount + " to " + auctionHost);
+        } catch (IOException e) {
+            System.err.println("Failed to transfer funds: " + e.getMessage());
+        }
+    }
+
+    private static void deregisterWithBank() {
+        try (Socket socket = new Socket(bankHost, bankPort);
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+
+            out.println("DEREGISTER_AGENT " + agentName);
+            System.out.println("Agent " + agentName + " deregistered with the bank.");
+        } catch (IOException e) {
+            System.err.println("Unsuccessful deregistering with bank: " + e.getMessage());
+        }
     }
 }
