@@ -14,7 +14,7 @@ public class Bank {
 
 
     public static void main (String[] args) throws IOException{
-        int portNumber = 5678;
+        int portNumber = 5678; //HardCoded
         Bank bank = new Bank();
         bank.startServer(portNumber);
     }
@@ -22,6 +22,9 @@ public class Bank {
     private void startServer(int portNumber) throws IOException {
         ServerSocket serverSocket = new ServerSocket(portNumber);
         System.out.println("Bank is running on port " + portNumber);
+        System.out.println("Bank has host name " + serverSocket.getInetAddress().getHostName());
+        System.out.println("Waiting for connections...");
+
 
         while (true){
             Socket clientSocket = serverSocket.accept();
@@ -95,7 +98,7 @@ public class Bank {
         return "Total: " + (balance + blocked) + ", Blocked: " + blocked + ", Available: " + balance;
     }
 
-    // Store auction house's hose and port info
+    // Store auction house's host and port info
     public synchronized String auctionHouseRegister(String name, String host, int port) {
         auctionHouses.put(name, host + ":" + port);
 
@@ -125,15 +128,18 @@ public class Bank {
         @Override
         public void run() {
             //Try Statement Inits the Input/Output Streams
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                 PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)) {
+            try {
+                BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+                PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
 
                 String request;
                 while ((request = in.readLine()) != null) {
+                    System.out.println("[LOG] Received command: " + request);
                     String[] actions = request.split(" ");
                     String command = actions[0];
                     String response = "";
 
+                    //Need to Add Error Catching
                     switch (command) {
                         case "CREATE_ACCOUNT" ->
                             response = bank.createAccount(actions[1], Double.parseDouble(actions[2]));
@@ -143,8 +149,13 @@ public class Bank {
                             response = bank.unblockFunds(actions[1], Double.parseDouble(actions[2]));
                         case "TRANSFER_FUNDS" ->
                             response = bank.transferFunds(actions[1], actions[2], Double.parseDouble(actions[3]));
-                        case "REGISTER_AUCTION_HOUSE" ->
-                            response = bank.auctionHouseRegister(actions[1], actions[2], Integer.parseInt(actions[3]));
+                        case "REGISTER_AUCTION_HOUSE" ->{
+                            if (actions.length != 4){
+                                System.out.println("ERROR: REGISTER_AUCTION_HOUSE requires 4 arguments: <REGISTER> <name> <host> <port>");
+                            } else {
+                                response = bank.auctionHouseRegister(actions[1], actions[2], Integer.parseInt(actions[3]));
+                            }
+                        }
                         case "GET_AUCTION_HOUSES" ->
                             response = bank.getAuctionHouses();
                         case "GET_BALANCE" ->

@@ -61,14 +61,16 @@ public class AuctionHouse {
 
     private void registerWithBank() {
         //Try Statement Inits the Input/Output Streams
-        try(Socket socket = new Socket(bankHost, bankPort);
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true)){
+        try{
+            Socket socket = new Socket(bankHost, bankPort);
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
-            out.println("REGISTER_AUCTION_HOUSE " + name + ' ' + port);
-            System.out.println("REGISTER_AUCTION_HOUSE " + name + ' ' + port);
+            String host = InetAddress.getLocalHost().getHostAddress();    //Get Host Name for Message
+            out.println("REGISTER_AUCTION_HOUSE " + name + " " + host + " " + port);
+            System.out.println("REGISTER_AUCTION_HOUSE " + name + " " + host + " " + port);
 
             // Logging
-            System.out.println("[LOG] Auction house " + name + " registered with the bank.");
+            System.out.println("[LOG] Sending REGISTER_AUCTION_HOUSE to Bank: " + name + " " + bankHost + ":" + bankPort);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
