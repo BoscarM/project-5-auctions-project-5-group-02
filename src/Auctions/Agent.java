@@ -5,8 +5,8 @@ import java.util.*;
 import java.net.*;
 
 public class Agent {
-    private static String bankHost = "localhost";
-    private static int bankPort = 5678;
+    private static String bankHost;
+    private static int bankPort;
     private static String agentName;
     private static double initialBalance;
     private static boolean activelyBidding = false;
@@ -15,11 +15,16 @@ public class Agent {
     public static void main(String[] args) throws IOException {
         agentName = args[0];
         initialBalance = Double.parseDouble(args[1]);
+        bankHost = args[2];
+        bankPort = Integer.parseInt(args[3]);
+
         //Bank Registry
         registerWithBank();
 
+        /*
         String auctionHousesList = getAuctionHouses();
         System.out.println("Auction Houses:\n" + auctionHousesList);
+         */
 
         //Connect to Auction Houses
         try (Scanner scanner = new Scanner(System.in)) {
