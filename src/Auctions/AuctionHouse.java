@@ -13,18 +13,18 @@ public class AuctionHouse {
     private final int bankPort;
     private boolean activelyBidding = false;
 
-    public  AuctionHouse (String name, int port, String bankHost, int bankPort) {
+    public AuctionHouse (String name, int port, String bankHost, int bankPort, String itemsFilePath) {
         this.name = name;
         this.port = port;
         this.bankHost = bankHost;
         this.bankPort = bankPort;
-        this.items = new ArrayList<Item>();
-        initItems();
+        this.items = new ArrayList<>();
+        initItems(itemsFilePath);
     }
 
     // Initialize items for auction house
-    private void initItems() {
-        try (BufferedReader reader = new BufferedReader(new FileReader("items.txt"))) {
+    private void initItems(String filePath) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
             String line;
 
             while ((line = reader.readLine()) != null) {
@@ -187,7 +187,7 @@ public class AuctionHouse {
     }
 
     public static void main(String[] args) {
-        if (args.length < 4) {
+        if (args.length < 5) {
             System.out.println("USAGE: java AuctionHouse <name> <port> <bankHost> <bankPort>");
             return;
         }
@@ -196,9 +196,10 @@ public class AuctionHouse {
         int port = Integer.parseInt(args[1]);
         String bankHost = args[2];
         int bankPort = Integer.parseInt(args[3]);
+        String itemsFilePath = args[4];
 
         try {
-            AuctionHouse auctionHouse = new AuctionHouse(name, port, bankHost, bankPort);
+            AuctionHouse auctionHouse = new AuctionHouse(name, port, bankHost, bankPort, itemsFilePath);
             auctionHouse.startServer();
         }catch (IOException e){
             System.err.println("Failed to start Auction House: " + e.getMessage());
