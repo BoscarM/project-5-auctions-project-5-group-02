@@ -169,7 +169,6 @@ public class Bank {
                                 } else {
                                     response = bank.createAccount(actions[1], Double.parseDouble(actions[2]));
                                 }
-
                             }
                             default ->
                                     response = "ERROR! UNKNOWN COMMAND";

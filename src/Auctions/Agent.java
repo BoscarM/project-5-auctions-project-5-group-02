@@ -21,10 +21,6 @@ public class Agent {
         //Bank Registry
         registerWithBank();
 
-        /*
-        String auctionHousesList = getAuctionHouses();
-        System.out.println("Auction Houses:\n" + auctionHousesList);
-         */
 
         //Connect to Auction Houses
         try (Scanner scanner = new Scanner(System.in)) {

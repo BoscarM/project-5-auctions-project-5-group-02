@@ -60,7 +60,6 @@ public class AutoBidderAgent {
                     System.err.println("Failed to connect to auction house: " + e.getMessage());
                 }
             }
-
         } catch (IOException e) {
             System.err.println("Error: " + e.getMessage());
         }

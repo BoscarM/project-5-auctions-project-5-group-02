@@ -216,7 +216,6 @@ public class AuctionHouse {
             this.auctionHouse = auctionHouse;
         }
 
-
         @Override
         public void run() {
             try {
