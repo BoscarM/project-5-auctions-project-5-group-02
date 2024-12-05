@@ -45,8 +45,15 @@ public class Bank {
     }
 
     public synchronized String blockFunds(String accountName, double balance){
-        if (!accounts.containsKey(accountName)) return "ERROR: Account DNE";
-        if (accounts.get(accountName) < balance) return "ERROR: Insufficient Funds";
+        System.out.println("[DEBUG] Attempting to block funds: Account=" + accountName + ", Amount=" + balance);
+
+        if (!accounts.containsKey(accountName)) {
+            System.out.println("[DEBUG] Account not found: " + accountName);
+            return "ERROR: Account DNE";
+        }
+        if (accounts.get(accountName) < balance) {
+            return "ERROR: Insufficient Funds";
+        }
 
         accounts.put(accountName, accounts.get(accountName) - balance);
         blockedFunds.put(accountName, blockedFunds.get(accountName) - balance);

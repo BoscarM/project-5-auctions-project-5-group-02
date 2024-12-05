@@ -130,7 +130,7 @@ public class AuctionHouse {
                     PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()));
 
-                    out.println("BLOCK FUNDS " + agentName + " " + bid);
+                    out.println("BLOCK_FUNDS " + agentName + " " + bid);
                     String bankResponse = in.readLine();
 
                     if (!bankResponse.startsWith("Funds blocked")) {

@@ -160,6 +160,7 @@ public class Agent {
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("REGISTER_AGENT " + agentName + " " + initialBalance);
+            System.out.println("[DEBUG] Registering agent with bank: " + agentName + " " + initialBalance);
             System.out.println("Agent registered successfully with the bank.\nOPEN AUCTION HOUSES");
             System.out.println(getAuctionHouses());
         } catch (IOException e) {
