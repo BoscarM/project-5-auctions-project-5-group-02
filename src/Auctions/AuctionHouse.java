@@ -94,9 +94,9 @@ public class AuctionHouse {
     public synchronized String getItems(){
         StringBuilder sb = new StringBuilder();
         for (Item item: items) {
-            sb.append(item).append("\n");
+            sb.append(item.toString()).append("\n");
         }
-        return sb.toString();
+        return sb.toString().trim();
     }
 
     // Notify if someone has been outbid
@@ -188,7 +188,7 @@ public class AuctionHouse {
 
     public static void main(String[] args) {
         if (args.length < 5) {
-            System.out.println("USAGE: java AuctionHouse <name> <port> <bankHost> <bankPort>");
+            System.out.println("USAGE: java AuctionHouse <name> <port> <bankHost> <bankPort> <itemFile.txt>");
             return;
         }
 
@@ -230,7 +230,10 @@ public class AuctionHouse {
                     String response = "";
 
                     switch (command) {
-                        case "GET_ITEMS" -> response = auctionHouse.getItems();
+                        case "GET_ITEMS" -> {
+                           response = "GET_ITEMS\n" + auctionHouse.getItems() + "\nEND";
+                           out.println(response);
+                        }
                         case "PLACE_BID" -> {
                             if (actions.length < 3) {
                                 response = "ERROR! Invalid command.";

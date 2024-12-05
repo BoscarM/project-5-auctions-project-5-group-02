@@ -89,7 +89,12 @@ public class Agent {
                 // Handle responses from the auction house
                 String response;
                 while ((response = in.readLine()) != null) {
-                    System.out.println("Response: " + response);
+                    if (response.equals("GET_ITEMS")) {
+                        while ((response = in.readLine()) != null) {
+                            if (response.equals("END")) {break;}
+                            System.out.println(response);
+                        }
+                    }
 
                     if (response.startsWith("WINNER")) {
                         handleWinnerNotification(response, auctionHost);
