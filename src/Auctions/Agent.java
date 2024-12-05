@@ -155,14 +155,37 @@ public class Agent {
     }
 
     private static String getAuctionHouses() throws IOException {
-        try (Socket socket = new Socket(bankHost, bankPort);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+        Socket socket = null;
+        PrintWriter out = null;
+        BufferedReader in = null;
+
+        try {
+            socket = new Socket(bankHost, bankPort);
+            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("GET_AUCTION_HOUSES");
             String response = in.readLine();
             parseAuctionHouses(response);
             return response;
+        } catch (IOException e) {
+            return "ERROR! Unable to get auction houses: " + e.getMessage();
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+
+                if (out != null) {
+                    out.close();
+                }
+
+                if (socket != null) {
+                    socket.close();
+                }
+            } catch (IOException e) {
+                System.err.println("ERROR! Failed to close resources in getAuctionHouses: " + e.getMessage());
+            }
         }
     }
 
@@ -177,25 +200,62 @@ public class Agent {
     }
 
     private static String getBalanceFromBank() {
-        try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+        Socket socket = null;
+        PrintWriter out = null;
+        BufferedReader in = null;
+
+        try {
+            socket = new Socket(bankHost, bankPort);
+            out = new PrintWriter(socket.getOutputStream(), true);
+            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
             out.println("GET_BALANCE " + agentName);
             return in.readLine();
         } catch (IOException e) {
             return "ERROR: Unable to retrieve balance. " + e.getMessage();
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+
+                if (out != null) {
+                    out.close();
+                }
+
+                if (socket != null) {
+                    socket.close();
+                }
+            } catch (IOException e) {
+                System.err.println("ERROR! Failed to close resources in getBalanceFromBank: " + e.getMessage());
+            }
         }
     }
 
     private static void transferFunds(String auctionHost, double amount) {
-        try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+        PrintWriter out = null;
+        Socket socket = null;
+
+        try {
+            socket = new Socket(bankHost, bankPort);
+            out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("TRANSFER_FUNDS " + agentName + " " + auctionHost + " " + amount);
             System.out.println("Transferred " + amount + " to " + auctionHost);
         } catch (IOException e) {
             System.err.println("Failed to transfer funds: " + e.getMessage());
+        } finally {
+            try {
+                if (out != null) {
+                    out.close();
+                }
+
+                if (socket != null) {
+                    socket.close();
+                }
+            } catch (IOException e) {
+                System.err.println("ERROR! Filed to close resourced within transferFunds: " + e.getMessage());
+            }
         }
     }
 
