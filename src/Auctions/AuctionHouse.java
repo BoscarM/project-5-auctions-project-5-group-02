@@ -113,8 +113,10 @@ public class AuctionHouse {
     }
 
     public synchronized String placeBid(int itemID, double bid, String agentName){
-        for (Item item: items) {
+        for (Item item: itemsForSale) {
+            System.out.println("[DEBUG] Checking item: " + item.getId());
             if (item.getId() == itemID) {
+                System.out.println("[DEBUG] Found item: " + item);
 
                 if (bid < item.getMinimumBid()) {
                     return "ERROR: Bid is below the minimum bid";
@@ -149,6 +151,7 @@ public class AuctionHouse {
 
                 // Logging
                 System.out.println("[LOG] Bid of " + bid + " placed by " + agentName + " on item " + itemID);
+                System.out.println("[DEBUG] Bid accepted. Updated item: " + item);
 
                 if (previousBidder != null) {
                     outbidNotification(previousBidder, itemID);
@@ -238,9 +241,11 @@ public class AuctionHouse {
                     switch (command) {
                         case "GET_ITEMS" -> {
                            response = "GET_ITEMS\n" + auctionHouse.getItems() + "\nEND";
-                           out.println(response);
+                            System.out.println("[DEBUG] Sending items: \n" + auctionHouse.getItems());
+                            out.println(response);
                         }
                         case "PLACE_BID" -> {
+                            System.out.println("[DEBUG] Received PLACE_BID command: " + request);
                             if (actions.length < 3) {
                                 response = "ERROR! Invalid command.";
                             } else {
@@ -249,6 +254,7 @@ public class AuctionHouse {
                                 String agentName = socket.getInetAddress().getHostName();
                                 response = auctionHouse.placeBid(itemID, bidAmount, agentName);
                             }
+                            System.out.println("[DEBUG] Response to PLACE_BID: " + response);
                         }
                         case "QUIT" -> {
                             response = "Disconnecting from the Auction House.";

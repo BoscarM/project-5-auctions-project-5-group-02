@@ -142,7 +142,7 @@ public class Bank {
                     String[] actions = request.split(" ");
                     String command = actions[0];
                     String response = "";
-                    
+
                     try {
                         switch (command) {
                             case "CREATE_ACCOUNT" ->

@@ -73,7 +73,9 @@ public class Agent {
                     try {
                         Integer.parseInt(parts[1]);
                         Double.parseDouble(parts[2]);
+                        System.out.println("[DEBUG] Sending PLACE_BID command: " + command);
                         out.println(command);
+                        out.flush();
                     } catch (NumberFormatException e) {
                         System.out.println("ERROR: Item ID and bid amount must be numbers.");
                         continue;
