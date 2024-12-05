@@ -36,7 +36,7 @@ diagrams, algorithm description, tables of events, etc.) put the
 documents here.
 
 ## resources/ folder
-
+GERT
 This is an optional folder that you'll include if you are using any
 resource files (sounds, images, etc.)
 
@@ -51,6 +51,6 @@ we are all still planning but have made the classes and methods that will be nee
 
     java Bank.java
 
-    java AuctionHouse.java <auctionHouseName> <auctionHousePort> <bankHost> <bankPort>
+    java AuctionHouse.java <auctionHouseName> <auctionHousePort> <bankHost> <bankPort> <..\..\'items.txt'>
 
     java Agent.java <agentName> <initBalance> <bankHost> <bankPort>

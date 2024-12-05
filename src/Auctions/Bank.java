@@ -163,6 +163,14 @@ public class Bank {
                                     response = bank.getAuctionHouses();
                             case "GET_BALANCE" ->
                                     response = bank.getBalance(actions[1]);
+                            case "REGISTER_AGENT" -> {
+                                if (actions.length != 3){
+                                    System.out.println("[ERROR] REGISTER_AGENT requires 3 arguments: <REGISTER> <name> <initBalance>");
+                                } else {
+                                    response = bank.createAccount(actions[1], Double.parseDouble(actions[2]));
+                                }
+
+                            }
                             default ->
                                     response = "ERROR! UNKNOWN COMMAND";
                         }
