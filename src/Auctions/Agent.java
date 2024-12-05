@@ -9,18 +9,20 @@ public class Agent {
     private static int bankPort;
     private static String agentName;
     private static double initialBalance;
-    private static boolean activelyBidding = false;
     private static Map<String, String> auctionHouses = new HashMap<>();
 
     public static void main(String[] args) throws IOException {
-        agentName = args[0];
-        initialBalance = Double.parseDouble(args[1]);
-        bankHost = args[2];
-        bankPort = Integer.parseInt(args[3]);
+        if(args.length != 4){
+            System.out.println("USAGE: java Agent.java <name> <initialBalance> <bankHost> <bankPort>");
+        } else {
+            agentName = args[0];
+            initialBalance = Double.parseDouble(args[1]);
+            bankHost = args[2];
+            bankPort = Integer.parseInt(args[3]);
+        }
 
         //Bank Registry
         registerWithBank();
-
 
         //Connect to Auction Houses
         try (Scanner scanner = new Scanner(System.in)) {
@@ -140,7 +142,8 @@ public class Agent {
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("REGISTER_AGENT " + agentName + " " + initialBalance);
-            System.out.println("Agent registered successfully with the bank.");
+            System.out.println("Agent registered successfully with the bank.\nOPEN AUCTION HOUSES");
+            System.out.println(getAuctionHouses());
         } catch (IOException e) {
             System.err.println("Unsuccessful registration with the bank: " + e.getMessage());
             throw e;
@@ -155,6 +158,7 @@ public class Agent {
         }
     }
 
+
     private static String getAuctionHouses() throws IOException {
         Socket socket = null;
         PrintWriter out = null;
@@ -167,7 +171,8 @@ public class Agent {
 
             out.println("GET_AUCTION_HOUSES");
             String response = in.readLine();
-            parseAuctionHouses(response);
+            //System.out.println("[DEBUG] Response from bank: " + response);
+            parseAuctionHouses(response); //updates map
             return response;
         } catch (IOException e) {
             return "ERROR! Unable to get auction houses: " + e.getMessage();

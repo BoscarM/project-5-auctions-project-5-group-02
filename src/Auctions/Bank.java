@@ -11,6 +11,7 @@ public class Bank {
     private ConcurrentHashMap<String , Double> accounts = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String , Double> blockedFunds = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String, String> auctionHouses = new ConcurrentHashMap<>();
+    private String bankHost;
 
 
     public static void main (String[] args) throws IOException{
@@ -21,6 +22,7 @@ public class Bank {
 
     private void startServer(int portNumber) throws IOException {
         ServerSocket serverSocket = new ServerSocket(portNumber);
+        bankHost = serverSocket.getInetAddress().getHostName();
         System.out.println("Bank is running on port " + portNumber);
         System.out.println("Bank has host name " + serverSocket.getInetAddress().getHostName());
         System.out.println("Waiting for connections...");
@@ -110,7 +112,7 @@ public class Bank {
     // Getter
     public synchronized String getAuctionHouses() {
         StringBuilder s = new StringBuilder();
-        auctionHouses.forEach((name, address) -> s.append(name).append(" -> ").append(address).append("\n"));
+        auctionHouses.forEach((name, address) -> s.append(name + " ->  Host:" + bankHost).append(" -> ").append(address).append("\n"));
         return s.toString();
     }
 

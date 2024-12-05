@@ -57,7 +57,6 @@ public class AuctionHouse {
 
         while (itemsForSale.size() != 3){
             itemsForSale.add(items.removeFirst());
-
         }
 
         //Looking For Clients
