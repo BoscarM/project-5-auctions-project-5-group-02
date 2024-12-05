@@ -41,11 +41,14 @@ public class Agent {
 
     private static void interactWithAuctionHouse(String auctionHost, int auctionPort) {
         Socket socket = null;
+        BufferedReader in = null;
+        PrintWriter out = null;
+        Scanner scanner = null;
         try {
             socket = new Socket(auctionHost, auctionPort);
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-            Scanner scanner = new Scanner(System.in);
+            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            out = new PrintWriter(socket.getOutputStream(), true);
+            scanner = new Scanner(System.in);
 
             System.out.println("Connected to Auction House at " + auctionHost + ":" + auctionPort);
             System.out.println("Available Commands:");
@@ -94,6 +97,7 @@ public class Agent {
                         }
                     }
 
+                    assert response != null;
                     if (response.startsWith("WINNER")) {
                         handleWinnerNotification(response, auctionHost);
                         break;
@@ -109,12 +113,24 @@ public class Agent {
         } catch (IOException e) {
             System.err.println("ERROR: Could not connect to the Auction House. " + e.getMessage());
         } finally {
-            if (socket != null) {
-                try {
-                    socket.close();
-                } catch (IOException e) {
-                    System.err.println("Failed to close the socket to the Auction House: " + e.getMessage());
+            try {
+                if (scanner != null) {
+                    scanner.close();
                 }
+
+                if (in != null) {
+                    in.close();
+                }
+
+                if (out != null) {
+                    out.close();
+                }
+
+                if (socket != null) {
+                    socket.close();
+                }
+            } catch (IOException e) {
+                System.err.println("ERROR! Failed to close resources in interactWithAuctionHouses: " + e.getMessage());
             }
         }
     }

@@ -142,8 +142,7 @@ public class Bank {
                     String[] actions = request.split(" ");
                     String command = actions[0];
                     String response = "";
-
-                    //Need to Add Error Catching
+                    
                     try {
                         switch (command) {
                             case "CREATE_ACCOUNT" ->
