@@ -7,6 +7,7 @@ import java.net.*;
 
 public class AuctionHouse {
     private final List<Item> items;
+    private List<Item> itemsForSale = new ArrayList<>();
     private final String name;
     private final int port;
     private final String bankHost;
@@ -20,6 +21,7 @@ public class AuctionHouse {
         this.bankPort = bankPort;
         this.items = new ArrayList<>();
         initItems(itemsFilePath);
+        Collections.shuffle(items);
     }
 
     // Initialize items for auction house
@@ -53,6 +55,12 @@ public class AuctionHouse {
         System.out.println("Auction House " + name + " on port " + port);
         registerWithBank();
 
+        while (itemsForSale.size() != 3){
+            itemsForSale.add(items.removeFirst());
+
+        }
+
+        //Looking For Clients
         while(true){
             Socket clientSocket = serverSocket.accept();
             new Thread(new auctionHandler(clientSocket, this)).start();
@@ -93,7 +101,7 @@ public class AuctionHouse {
 
     public synchronized String getItems(){
         StringBuilder sb = new StringBuilder();
-        for (Item item: items) {
+        for (Item item: itemsForSale) {
             sb.append(item.toString()).append("\n");
         }
         return sb.toString().trim();
@@ -187,8 +195,8 @@ public class AuctionHouse {
     }
 
     public static void main(String[] args) {
-        if (args.length < 5) {
-            System.out.println("USAGE: java AuctionHouse <name> <port> <bankHost> <bankPort> <itemFile.txt>");
+        if (args.length != 5) {
+            System.out.println("USAGE: java AuctionHouse.java <name> <port> <bankHost> <bankPort> <itemFile.txt>");
             return;
         }
 
