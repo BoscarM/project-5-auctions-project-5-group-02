@@ -48,7 +48,7 @@ public class Bank {
         System.out.println("[DEBUG] Attempting to block funds: Account=" + accountName + ", Amount=" + balance);
 
         if (!accounts.containsKey(accountName)) {
-            System.out.println("[DEBUG] Account not found: " + accountName);
+            System.out.println("Account not found: " + accountName);
             return "ERROR: Account DNE";
         }
         if (accounts.get(accountName) < balance) {
@@ -120,6 +120,7 @@ public class Bank {
     public synchronized String getAuctionHouses() {
         StringBuilder s = new StringBuilder();
         auctionHouses.forEach((name, address) -> s.append(name + " ->  Host:" + bankHost).append(" -> ").append(address).append("\n"));
+        s.append("END");
         return s.toString();
     }
 

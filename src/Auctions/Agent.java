@@ -1,5 +1,6 @@
 package Auctions;
 
+import java.awt.image.BufferedImageFilter;
 import java.io.*;
 import java.util.*;
 import java.net.*;
@@ -73,7 +74,6 @@ public class Agent {
                     try {
                         Integer.parseInt(parts[1]);
                         Double.parseDouble(parts[2]);
-                        System.out.println("[DEBUG] Sending PLACE_BID command: " + command);
                         out.println(command);
                         out.flush();
                     } catch (NumberFormatException e) {
@@ -158,11 +158,27 @@ public class Agent {
         try {
             socket = new Socket(bankHost, bankPort);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
-            out.println("REGISTER_AGENT " + agentName + " " + initialBalance);
-            System.out.println("[DEBUG] Registering agent with bank: " + agentName + " " + initialBalance);
-            System.out.println("Agent registered successfully with the bank.\nOPEN AUCTION HOUSES");
-            System.out.println(getAuctionHouses());
+            out.println("REGISTER_AGENT " + agentName + ' ' + initialBalance);
+
+            //Fetch AH list from bank
+            out.println("GET_AUCTION_HOUSES");
+            StringBuilder responseBuild  = new StringBuilder();
+            String line;
+            while ((line = in.readLine()) != null) {
+                if ("END".equals(line.trim())) { break; }
+                responseBuild.append(line).append('\n');
+            }
+
+            // Display the auction houses
+            String auctionHousesList = responseBuild.toString().trim();
+            System.out.println("Available Auction Houses:");
+            System.out.println(auctionHousesList);
+
+            // Parse auction houses into a map
+            parseAuctionHouses(auctionHousesList);
+
         } catch (IOException e) {
             System.err.println("Unsuccessful registration with the bank: " + e.getMessage());
             throw e;
@@ -177,49 +193,13 @@ public class Agent {
         }
     }
 
-
-    private static String getAuctionHouses() throws IOException {
-        Socket socket = null;
-        PrintWriter out = null;
-        BufferedReader in = null;
-
-        try {
-            socket = new Socket(bankHost, bankPort);
-            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            out = new PrintWriter(socket.getOutputStream(), true);
-
-            out.println("GET_AUCTION_HOUSES");
-            String response = in.readLine();
-            //System.out.println("[DEBUG] Response from bank: " + response);
-            parseAuctionHouses(response); //updates map
-            return response;
-        } catch (IOException e) {
-            return "ERROR! Unable to get auction houses: " + e.getMessage();
-        } finally {
-            try {
-                if (in != null) {
-                    in.close();
-                }
-
-                if (out != null) {
-                    out.close();
-                }
-
-                if (socket != null) {
-                    socket.close();
-                }
-            } catch (IOException e) {
-                System.err.println("ERROR! Failed to close resources in getAuctionHouses: " + e.getMessage());
-            }
-        }
-    }
-
-    private static void parseAuctionHouses(String ahList) {
-        String[] lines = ahList.split("\n");
+    private static void parseAuctionHouses(String response) {
+        auctionHouses.clear();
+        String[] lines = response.split("\n");
         for (String line : lines) {
             String[] parts = line.split(" -> ");
             if (parts.length == 2) {
-                auctionHouses.put(parts[0], parts[1]);
+                auctionHouses.put(parts[0].trim(), parts[1].trim());
             }
         }
     }
