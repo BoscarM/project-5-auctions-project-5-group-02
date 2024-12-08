@@ -130,6 +130,7 @@ public class AuctionHouse {
                     PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()));
 
+                    System.out.println("[DEBUG] Sending BLOCK_FUNDS command: BLOCK_FUNDS " + agentName + " " + bid);
                     out.println("BLOCK_FUNDS " + agentName + " " + bid);
                     String bankResponse = in.readLine();
 
