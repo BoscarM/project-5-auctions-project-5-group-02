@@ -41,10 +41,22 @@ public class Agent {
     }
 
     private static void interactWithAuctionHouse(String auctionHost, int auctionPort) {
+
+        //validate connection first. Should valiadate for hostnames and ip address,
+        NetworkUtils.ConnectionResult result = NetworkUtils.validateConnection(auctionHost, auctionPort);
+        if (!result.success) {
+            System.err.println("Connection Error: " + result.message);
+            return;
+        }
+        System.out.println("Successfully validated connection to auction house at: " +
+                auctionHost + " (" + result.resolvedAddress + ")");
+
         Socket socket = null;
         BufferedReader in = null;
         PrintWriter out = null;
         Scanner scanner = null;
+
+
         try {
             socket = new Socket(auctionHost, auctionPort);
             in = new BufferedReader(new InputStreamReader(socket.getInputStream()));

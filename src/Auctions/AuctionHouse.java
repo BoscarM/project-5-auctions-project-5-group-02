@@ -72,13 +72,15 @@ public class AuctionHouse {
             Socket socket = new Socket(bankHost, bankPort);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
-            String host = InetAddress.getLocalHost().getHostAddress();    //Get Host Name for Message
+            // Use NetworkUtils to get the proper host address
+            String host = NetworkUtils.getHostAddress();   //Get Host Name for Message
             out.println("REGISTER_AUCTION_HOUSE " + name + " " + host + " " + port);
             System.out.println("REGISTER_AUCTION_HOUSE " + name + " " + host + " " + port);
 
             // Logging
             System.out.println("[LOG] Sending REGISTER_AUCTION_HOUSE to Bank: " + name + " " + bankHost + ":" + bankPort);
         } catch (IOException e) {
+            System.err.println("Cannot register with bank: " + e.getMessage());
             throw new RuntimeException(e);
         }
     }
