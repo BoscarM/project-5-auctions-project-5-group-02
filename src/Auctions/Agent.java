@@ -104,22 +104,36 @@ public class Agent {
                     continue;
                 }
 
+                // Handle responses from the auction house RESPONSE HANDLING BLOCK IS HERE
+                // Handle responses from the auction house
                 // Handle responses from the auction house
                 String response;
-                while ((response = in.readLine()) != null) {
+                response = in.readLine();
+                if (response != null) {
                     if (response.equals("GET_ITEMS")) {
+                        // Handle GET_ITEMS response
                         while ((response = in.readLine()) != null) {
-                            if (response.equals("END")) {break;}
+                            if (response.equals("END")) break;
                             System.out.println(response);
                         }
                     }
-
-                    assert response != null;
-                    if (response.startsWith("WINNER")) {
-                        handleWinnerNotification(response, auctionHost);
-                        break;
+                    else if (response.equals("BID_ACCEPTED")) {
+                        System.out.println("Bid accepted!");
+                        // Get updated item list
+                        out.println("GET_ITEMS");
+                        // Handle the GET_ITEMS response
+                        response = in.readLine();  // Should be "GET_ITEMS"
+                        while ((response = in.readLine()) != null) {
+                            if (response.equals("END")) break;
+                            System.out.println(response);
+                        }
                     }
-                    if (!response.startsWith("OUTBID")) break;
+                    else if (response.startsWith("WINNER")) {
+                        handleWinnerNotification(response, auctionHost);
+                    }
+                    else {
+                        System.out.println(response);
+                    }
                 }
 
                 if (command.equalsIgnoreCase("QUIT")) {

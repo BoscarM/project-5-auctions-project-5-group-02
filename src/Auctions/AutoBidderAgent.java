@@ -8,96 +8,146 @@ public class AutoBidderAgent {
     private static String bankHost = "localhost";
     private static int bankPort = 5678;
     private static String agentName = "AutoBidder";
-    private static double initialBalance = 500.0; // hardcoded
+    private static double initialBalance = 500.0;
     private static boolean activelyBidding = true;
 
     public static void main(String[] args) {
+        if (args.length == 4) {
+            agentName = args[0];
+            initialBalance = Double.parseDouble(args[1]);
+            bankHost = args[2];
+            bankPort = Integer.parseInt(args[3]);
+        }
+
         try {
+            // Register with bank and get auction house list
             registerWithBank();
-            String auctionHouses = getAuctionHouses();
-            System.out.println("Auction Houses:\n" + auctionHouses);
-            // parse auction house list
-            Map<String, String> auctionHouseMap = parseAuctionHouses(auctionHouses);
-            // bid randomly until no more money
-            for (Map.Entry<String, String> entry : auctionHouseMap.entrySet()) {
-                String host = entry.getKey();
-                int port = Integer.parseInt(entry.getValue().split(":")[1]);
+            Map<String, String> auctionHouseMap = getAuctionHouses();
 
-                // connect to the auction house, place bids
-                try (Socket socket = new Socket(host, port);
-                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+            // Continue bidding until we run out of funds or there's nothing to bid on
+            while (activelyBidding) {
+                for (Map.Entry<String, String> entry : auctionHouseMap.entrySet()) {
+                    String[] hostPort = entry.getValue().split(":");
+                    String host = hostPort[0];
+                    int port = Integer.parseInt(hostPort[1]);
 
-                    System.out.println("Connected to Auction House: " + host + ":" + port);
+                    try (Socket socket = new Socket(host, port)) {
+                        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
-                    // Add these two lines here
-                    out.println("REGISTER " + agentName);
-                    System.out.println("Sent registration to auction house: " + agentName);
+                        // Register with auction house
+                        out.println("REGISTER " + agentName);
+                        System.out.println("Connected to auction house at " + host + ":" + port);
 
-                    out.println("GET_ITEMS");
-                    String items = in.readLine();
-                    System.out.println("Available Items:\n" + items);
-
-                    String[] itemList = items.split("\n");
-                    for (String item : itemList) {
-                        if (item.trim().isEmpty()) continue;
-
-                        // extract item details (formatting??)
-                        String[] details = item.split(",");
-                        int itemId = Integer.parseInt(details[0].split(":")[1].trim());
-                        double minBid = Double.parseDouble(details[2].split(":")[1].trim());
-
-                        // random bid above minimum
-                        double randomBid = minBid + Math.random() * 10;
-                        out.println("PLACE_BID " + itemId + " " + randomBid);
-                        String response = in.readLine();
-                        System.out.println("Bid Response: " + response);
-
-                        // handle auction house response
-                        if (response.equals("BID_ACCEPTED")) {
-                            System.out.println("Bid accepted for item " + itemId + " with bid " + randomBid);
-                        } else if (response.startsWith("ERROR")) {
-                            System.out.println("Bid rejected: " + response);
+                        // Get available items
+                        out.println("GET_ITEMS");
+                        List<String> items = new ArrayList<>();
+                        String line;
+                        while ((line = in.readLine()) != null) {
+                            if (line.equals("GET_ITEMS")) continue;
+                            if (line.equals("END")) break;
+                            items.add(line);
                         }
+
+                        // Process each item
+                        for (String item : items) {
+                            String[] parts = item.split(",");
+                            if (parts.length < 3) continue;
+
+                            // Parse item details
+                            String idPart = parts[0].trim();
+                            int itemId = Integer.parseInt(idPart.split(":")[1].trim());
+
+                            // Find minimum bid
+                            double minBid = 0;
+                            for (String part : parts) {
+                                if (part.contains("Minimum Bid:")) {
+                                    minBid = Double.parseDouble(part.split(":")[1].trim());
+                                    break;
+                                }
+                            }
+
+                            // Check current balance
+                            if (!hasEnoughFunds(minBid)) {
+                                System.out.println("Insufficient funds for item " + itemId);
+                                continue;
+                            }
+
+                            // Place random bid above minimum
+                            double bidAmount = minBid + (Math.random() * 50);
+                            System.out.println("Placing bid of " + bidAmount + " on item " + itemId);
+                            out.println("PLACE_BID " + itemId + " " + bidAmount);
+
+                            // Get response
+                            String response = in.readLine();
+                            System.out.println("Bid response: " + response);
+
+                            // Wait a bit before next bid
+                            Thread.sleep(2000);
+                        }
+                    } catch (IOException e) {
+                        System.err.println("Error connecting to auction house: " + e.getMessage());
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
                     }
-                } catch (IOException e) {
-                    System.err.println("Failed to connect to auction house: " + e.getMessage());
                 }
+                // Wait before checking auctions again
+                Thread.sleep(5000);
             }
-        } catch (IOException e) {
-            System.err.println("Error: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("Fatal error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
     private static void registerWithBank() throws IOException {
         try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-            out.println("CREATE_ACCOUNT " + agentName + " " + initialBalance);
-            System.out.println("Registered AutoBidderAgent with the bank.");
+            out.println("REGISTER_AGENT " + agentName + " " + initialBalance);
+            String response = in.readLine();
+            System.out.println("Bank registration response: " + response);
         }
     }
 
-    private static String getAuctionHouses() throws IOException {
+    private static Map<String, String> getAuctionHouses() throws IOException {
+        Map<String, String> auctionHouseMap = new HashMap<>();
+
         try (Socket socket = new Socket(bankHost, bankPort);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
             out.println("GET_AUCTION_HOUSES");
-            return in.readLine();
-        }
-    }
-
-    private static Map<String, String> parseAuctionHouses(String auctionHouses) {
-        Map<String, String> auctionHouseMap = new HashMap<>();
-        String[] lines = auctionHouses.split("\n");
-
-        for (String line : lines) {
-            String[] parts = line.split(" -> ");
-            if (parts.length == 2) {
-                auctionHouseMap.put(parts[0].trim(), parts[1].trim());
+            String line;
+            while ((line = in.readLine()) != null) {
+                if (line.equals("END")) break;
+                String[] parts = line.split(" -> ");
+                if (parts.length >= 2) {
+                    String[] addressParts = parts[parts.length - 1].trim().split(":");
+                    if (addressParts.length == 2) {
+                        auctionHouseMap.put(parts[0], addressParts[0] + ":" + addressParts[1]);
+                    }
+                }
             }
         }
         return auctionHouseMap;
+    }
+
+    private static boolean hasEnoughFunds(double amount) throws IOException {
+        try (Socket socket = new Socket(bankHost, bankPort);
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+            out.println("GET_BALANCE " + agentName);
+            String response = in.readLine();
+            if (response != null && response.contains("Available:")) {
+                String[] parts = response.split("Available: ");
+                double available = Double.parseDouble(parts[1]);
+                return available >= amount;
+            }
+            return false;
+        }
     }
 }

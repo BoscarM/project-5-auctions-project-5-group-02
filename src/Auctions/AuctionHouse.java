@@ -261,12 +261,15 @@ public class AuctionHouse {
                             if (actions.length < 3) {
                                 response = "ERROR! Invalid command.";
                             } else {
-                                int itemID = Integer.parseInt(actions[1]);
-                                double bidAmount = Double.parseDouble(actions[2]);
-                                //String agentName = socket.getInetAddress().getHostName();agent isn't registered with hostname it is register with agentName
-                                response = auctionHouse.placeBid(itemID, bidAmount, this.agentName);
+                                try {
+                                    int itemID = Integer.parseInt(actions[1]);
+                                    double bidAmount = Double.parseDouble(actions[2]);
+                                    response = auctionHouse.placeBid(itemID, bidAmount, this.agentName);
+                                } catch (NumberFormatException e) {
+                                    response = "ERROR: Invalid number format";
+                                }
                             }
-                            System.out.println("[DEBUG] Response to PLACE_BID: " + response);
+                            out.println(response);  // Just send the bid response
                         }
                         case "QUIT" -> {
                             response = "Disconnecting from the Auction House.";
