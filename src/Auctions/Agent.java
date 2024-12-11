@@ -14,7 +14,8 @@ public class Agent {
 
     public static void main(String[] args) throws IOException {
         if(args.length != 4){
-            System.out.println("USAGE: java Agent.java <name> <initialBalance> <bankHost> <bankPort>");
+            System.out.println("USAGE: java Agent.java " +
+                               "<name> <initialBalance> <bankHost> <bankPort>");
         } else {
             agentName = args[0];
             initialBalance = Double.parseDouble(args[1]);
@@ -40,16 +41,18 @@ public class Agent {
         }
     }
 
-    private static void interactWithAuctionHouse(String auctionHost, int auctionPort) {
+    private static void interactWithAuctionHouse(String auctionHost,
+                                                 int auctionPort) {
 
-        //validate connection first. Should valiadate for hostnames and ip address,
-        NetworkUtils.ConnectionResult result = NetworkUtils.validateConnection(auctionHost, auctionPort);
+        //validate connection first. Should validate for hostnames & ip address.
+        NetworkUtils.ConnectionResult result = NetworkUtils.validateConnection
+                                                    (auctionHost, auctionPort);
         if (!result.success) {
             System.err.println("Connection Error: " + result.message);
             return;
         }
-        System.out.println("Successfully validated connection to auction house at: " +
-                auctionHost + " (" + result.resolvedAddress + ")");
+        System.out.println("Successfully validated connection to auction house " +
+                    "at: " + auctionHost + " (" + result.resolvedAddress + ")");
 
         Socket socket = null;
         BufferedReader in = null;
@@ -59,18 +62,23 @@ public class Agent {
 
         try {
             socket = new Socket(auctionHost, auctionPort);
-            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            in = new BufferedReader(new InputStreamReader
+                                                     (socket.getInputStream()));
             out = new PrintWriter(socket.getOutputStream(), true);
             scanner = new Scanner(System.in);
 
             // Send agent name upon connection
             out.println("REGISTER " + agentName);
 
-            System.out.println("Connected to Auction House at " + auctionHost + ":" + auctionPort);
+            System.out.println("Connected to Auction House at " + auctionHost +
+                                                             ":" + auctionPort);
             System.out.println("Available Commands:");
-            System.out.println("  GET_ITEMS - Fetch the list of items for auction.");
-            System.out.println("  PLACE_BID <itemId> <bidAmount> - Place a bid on an item.");
-            System.out.println("  GET_BALANCE - Check your current account balance.");
+            System.out.println("  GET_ITEMS - Fetch the list of items for " +
+                                                                    "auction.");
+            System.out.println("  PLACE_BID <itemId> <bidAmount> - Place a " +
+                                                             "bid on an item.");
+            System.out.println("  GET_BALANCE - Check your current account " +
+                                                                    "balance.");
             System.out.println("  QUIT - Exit the auction house connection.");
 
             while (true) {
@@ -78,12 +86,14 @@ public class Agent {
                 String command = scanner.nextLine().trim();
 
                 // Handle commands
-                if (command.equalsIgnoreCase("GET_ITEMS") || command.equalsIgnoreCase("QUIT")) {
+                if (command.equalsIgnoreCase("GET_ITEMS") ||
+                        command.equalsIgnoreCase("QUIT")) {
                     out.println(command);
                 } else if (command.startsWith("PLACE_BID")) {
                     String[] parts = command.split(" ");
                     if (parts.length != 3) {
-                        System.out.println("ERROR: Invalid PLACE_BID command. Usage: PLACE_BID <itemId> <bidAmount>");
+                        System.out.println("ERROR: Invalid PLACE_BID command. " +
+                                        "Usage: PLACE_BID <itemId> <bidAmount>");
                         continue;
                     }
                     try {
@@ -92,7 +102,8 @@ public class Agent {
                         out.println(command);
                         out.flush();
                     } catch (NumberFormatException e) {
-                        System.out.println("ERROR: Item ID and bid amount must be numbers.");
+                        System.out.println("ERROR: Item ID and bid amount must " +
+                                                                "be numbers.");
                         continue;
                     }
                 } else if (command.equalsIgnoreCase("GET_BALANCE")) {
@@ -142,7 +153,8 @@ public class Agent {
                 }
             }
         } catch (IOException e) {
-            System.err.println("ERROR: Could not connect to the Auction House. " + e.getMessage());
+            System.err.println("ERROR: Could not connect to the Auction House. "
+                                                              + e.getMessage());
         } finally {
             try {
                 if (scanner != null) {
@@ -161,12 +173,14 @@ public class Agent {
                     socket.close();
                 }
             } catch (IOException e) {
-                System.err.println("ERROR! Failed to close resources in interactWithAuctionHouses: " + e.getMessage());
+                System.err.println("ERROR! Failed to close resources in " +
+                                "interactWithAuctionHouses: " + e.getMessage());
             }
         }
     }
 
-    private static void handleWinnerNotification(String response, String auctionHost) {
+    private static void handleWinnerNotification(String response,
+                                                 String auctionHost) {
         System.out.println("You won the auction!");
         String[] parts = response.split(" ");
         if (parts.length == 2) {
@@ -174,7 +188,8 @@ public class Agent {
                 double amount = Double.parseDouble(parts[1]);
                 transferFunds(auctionHost, amount);
             } catch (NumberFormatException e) {
-                System.err.println("ERROR: Invalid amount in WINNER response: " + response);
+                System.err.println("ERROR: Invalid amount in WINNER response: "
+                                                                    + response);
             }
         } else {
             System.err.println("ERROR: Malformed WINNER response: " + response);
@@ -187,7 +202,8 @@ public class Agent {
         try {
             socket = new Socket(bankHost, bankPort);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            BufferedReader in = new BufferedReader(new InputStreamReader
+                                                     (socket.getInputStream()));
 
             out.println("REGISTER_AGENT " + agentName + ' ' + initialBalance);
 
@@ -209,14 +225,16 @@ public class Agent {
             parseAuctionHouses(auctionHousesList);
 
         } catch (IOException e) {
-            System.err.println("Unsuccessful registration with the bank: " + e.getMessage());
+            System.err.println("Unsuccessful registration with the bank: "
+                                                              + e.getMessage());
             throw e;
         } finally {
             if (socket != null) {
                 try {
                     socket.close();
                 } catch (IOException e) {
-                    System.err.println("Failed to close the bank socket: " + e.getMessage());
+                    System.err.println("Failed to close the bank socket: "
+                                                              + e.getMessage());
                 }
             }
         }
@@ -241,7 +259,8 @@ public class Agent {
         try {
             socket = new Socket(bankHost, bankPort);
             out = new PrintWriter(socket.getOutputStream(), true);
-            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            in = new BufferedReader(new InputStreamReader
+                                                     (socket.getInputStream()));
 
             out.println("GET_BALANCE " + agentName);
             return in.readLine();
@@ -261,7 +280,8 @@ public class Agent {
                     socket.close();
                 }
             } catch (IOException e) {
-                System.err.println("ERROR! Failed to close resources in getBalanceFromBank: " + e.getMessage());
+                System.err.println("ERROR! Failed to close resources in " +
+                                       "getBalanceFromBank: " + e.getMessage());
             }
         }
     }
@@ -274,7 +294,8 @@ public class Agent {
             socket = new Socket(bankHost, bankPort);
             out = new PrintWriter(socket.getOutputStream(), true);
 
-            out.println("TRANSFER_FUNDS " + agentName + " " + auctionHost + " " + amount);
+            out.println("TRANSFER_FUNDS " + agentName + " " + auctionHost + " "
+                                                                      + amount);
             System.out.println("Transferred " + amount + " to " + auctionHost);
         } catch (IOException e) {
             System.err.println("Failed to transfer funds: " + e.getMessage());
@@ -288,7 +309,8 @@ public class Agent {
                     socket.close();
                 }
             } catch (IOException e) {
-                System.err.println("ERROR! Filed to close resourced within transferFunds: " + e.getMessage());
+                System.err.println("ERROR! Filed to close resourced within " +
+                                            "transferFunds: " + e.getMessage());
             }
         }
     }
@@ -301,15 +323,18 @@ public class Agent {
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
             out.println("DEREGISTER_AGENT " + agentName);
-            System.out.println("Agent " + agentName + " deregistered with the bank.");
+            System.out.println("Agent " + agentName + " deregistered with " +
+                                                                    "the bank.");
         } catch (IOException e) {
-            System.err.println("Unsuccessful deregistering with bank: " + e.getMessage());
+            System.err.println("Unsuccessful deregistering with bank: "
+                                                              + e.getMessage());
         } finally {
             if (socket != null) {
                 try {
                     socket.close();
                 } catch (IOException e) {
-                    System.err.println("Failed to close the bank socket: " + e.getMessage());
+                    System.err.println("Failed to close the bank socket: "
+                                                              + e.getMessage());
                 }
             }
         }
