@@ -38,6 +38,7 @@ public class Bank {
         if (accounts.containsKey(accountName)) return "ERROR: Account already exists!";
 
         accounts.put(accountName, balance);
+        blockedFunds.put(accountName, 0.0);
 
         // Logging in case errors happen before return statement
         System.out.println("[LOG] Account created for " + accountName + " with balance " + balance);
@@ -56,7 +57,7 @@ public class Bank {
         }
 
         accounts.put(accountName, accounts.get(accountName) - balance);
-        blockedFunds.put(accountName, blockedFunds.get(accountName) - balance);
+        blockedFunds.put(accountName, blockedFunds.getOrDefault(accountName, 0.0) + balance);  // Use getOrDefault to avoid null pointer exception
 
         // Logging in case errors happen before return statement
         System.out.println("[LOG] Funds blocked for " + accountName + ", Curr Balance " + balance);

@@ -135,9 +135,11 @@ public class AuctionHouse {
                     System.out.println("[DEBUG] Sending BLOCK_FUNDS command: BLOCK_FUNDS " + agentName + " " + bid);
                     out.println("BLOCK_FUNDS " + agentName + " " + bid);
                     String bankResponse = in.readLine();
+                    System.out.println("[DEBUG] Bank response: " + bankResponse);
 
-                    if (!bankResponse.startsWith("Funds blocked")) {
-                        return "ERROR! UNABLE TO BLOCK FUNDS. " + bankResponse;
+                    if (bankResponse == null || !bankResponse.startsWith("Funds blocked")) {
+                        // Revert account balance since block failed
+                        return "ERROR! UNABLE TO BLOCK FUNDS. " + (bankResponse != null ? bankResponse : "No response from bank");
                     }
 
                     // Optionally uncomment these lines if we need to close the sockets and writers.
