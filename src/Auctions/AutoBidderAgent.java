@@ -30,6 +30,10 @@ public class AutoBidderAgent {
 
                     System.out.println("Connected to Auction House: " + host + ":" + port);
 
+                    // Add these two lines here
+                    out.println("REGISTER " + agentName);
+                    System.out.println("Sent registration to auction house: " + agentName);
+
                     out.println("GET_ITEMS");
                     String items = in.readLine();
                     System.out.println("Available Items:\n" + items);

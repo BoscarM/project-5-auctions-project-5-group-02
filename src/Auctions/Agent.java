@@ -63,6 +63,9 @@ public class Agent {
             out = new PrintWriter(socket.getOutputStream(), true);
             scanner = new Scanner(System.in);
 
+            // Send agent name upon connection
+            out.println("REGISTER " + agentName);
+
             System.out.println("Connected to Auction House at " + auctionHost + ":" + auctionPort);
             System.out.println("Available Commands:");
             System.out.println("  GET_ITEMS - Fetch the list of items for auction.");

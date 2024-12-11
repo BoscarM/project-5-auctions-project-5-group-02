@@ -223,6 +223,7 @@ public class AuctionHouse {
     private static class auctionHandler implements Runnable {
         private final Socket socket;
         private final AuctionHouse auctionHouse;
+        private String agentName; // adding to fix nonblocking funds issue
 
         public auctionHandler(Socket socket, AuctionHouse auctionHouse) {
             this.socket = socket;
@@ -234,6 +235,12 @@ public class AuctionHouse {
             try {
                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+
+                // First message should be the agent's registration
+                String registration = in.readLine();
+                if (registration != null && registration.startsWith("REGISTER")) {
+                    this.agentName = registration.split(" ")[1];
+                }
 
                 String request;
                 while ((request = in.readLine()) != null) {
@@ -254,8 +261,8 @@ public class AuctionHouse {
                             } else {
                                 int itemID = Integer.parseInt(actions[1]);
                                 double bidAmount = Double.parseDouble(actions[2]);
-                                String agentName = socket.getInetAddress().getHostName();
-                                response = auctionHouse.placeBid(itemID, bidAmount, agentName);
+                                //String agentName = socket.getInetAddress().getHostName();agent isn't registered with hostname it is register with agentName
+                                response = auctionHouse.placeBid(itemID, bidAmount, this.agentName);
                             }
                             System.out.println("[DEBUG] Response to PLACE_BID: " + response);
                         }
