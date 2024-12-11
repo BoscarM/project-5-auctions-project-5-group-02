@@ -43,8 +43,9 @@ public class AutoBidderAgent {
                         out.println("GET_ITEMS");
                         List<String> items = new ArrayList<>();
                         String line;
+                        // Skip the GET_ITEMS header
+                        line = in.readLine();
                         while ((line = in.readLine()) != null) {
-                            if (line.equals("GET_ITEMS")) continue;
                             if (line.equals("END")) break;
                             items.add(line);
                         }
@@ -58,33 +59,54 @@ public class AutoBidderAgent {
                             String idPart = parts[0].trim();
                             int itemId = Integer.parseInt(idPart.split(":")[1].trim());
 
-                            // Find minimum bid
+                            // Find minimum bid and current bid
                             double minBid = 0;
+                            double currentBid = 0;
+                            String currentBidder = "No Bidder";
                             for (String part : parts) {
+                                part = part.trim();
                                 if (part.contains("Minimum Bid:")) {
                                     minBid = Double.parseDouble(part.split(":")[1].trim());
-                                    break;
+                                }
+                                if (part.contains("Current Bid:")) {
+                                    String[] bidInfo = part.split("by");
+                                    currentBid = Double.parseDouble(bidInfo[0].split(":")[1].trim());
+                                    currentBidder = bidInfo[1].trim();
                                 }
                             }
 
-                            // Check current balance
-                            if (!hasEnoughFunds(minBid)) {
-                                System.out.println("Insufficient funds for item " + itemId);
+                            // Skip if we're already highest bidder
+                            if (currentBidder.equals(agentName)) {
+                                System.out.println("Already highest bidder on item " + itemId);
                                 continue;
                             }
 
-                            // Place random bid above minimum
-                            double bidAmount = minBid + (Math.random() * 50);
+                            // Calculate required bid
+                            double requiredBid = Math.max(minBid, currentBid + 0.01);
+
+                            // Check available funds
+                            double availableFunds = getAvailableFunds();
+                            if (availableFunds < requiredBid) {
+                                System.out.println("Insufficient funds for item " + itemId +
+                                        " (Required: " + requiredBid + ", Available: " + availableFunds + ")");
+                                continue;
+                            }
+
+                            // Place bid slightly above required
+                            double bidAmount = requiredBid + (Math.random() * 10);
                             System.out.println("Placing bid of " + bidAmount + " on item " + itemId);
                             out.println("PLACE_BID " + itemId + " " + bidAmount);
 
-                            // Get response
+                            // Wait for bid response
                             String response = in.readLine();
-                            System.out.println("Bid response: " + response);
+                            System.out.println("Bid response for item " + itemId + ": " + response);
 
                             // Wait a bit before next bid
                             Thread.sleep(2000);
                         }
+
+                        // Close this auction house connection before moving to next
+                        out.println("QUIT");
                     } catch (IOException e) {
                         System.err.println("Error connecting to auction house: " + e.getMessage());
                     } catch (InterruptedException e) {
@@ -98,6 +120,21 @@ public class AutoBidderAgent {
         } catch (Exception e) {
             System.err.println("Fatal error: " + e.getMessage());
             e.printStackTrace();
+        }
+    }
+
+    private static double getAvailableFunds() throws IOException {
+        try (Socket socket = new Socket(bankHost, bankPort);
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+            out.println("GET_BALANCE " + agentName);
+            String response = in.readLine();
+            if (response != null && response.contains("Available:")) {
+                String[] parts = response.split("Available: ");
+                return Double.parseDouble(parts[1]);
+            }
+            return 0.0;
         }
     }
 
@@ -133,21 +170,5 @@ public class AutoBidderAgent {
             }
         }
         return auctionHouseMap;
-    }
-
-    private static boolean hasEnoughFunds(double amount) throws IOException {
-        try (Socket socket = new Socket(bankHost, bankPort);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-            out.println("GET_BALANCE " + agentName);
-            String response = in.readLine();
-            if (response != null && response.contains("Available:")) {
-                String[] parts = response.split("Available: ");
-                double available = Double.parseDouble(parts[1]);
-                return available >= amount;
-            }
-            return false;
-        }
     }
 }
