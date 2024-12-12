@@ -37,6 +37,10 @@ java AuctionHouse.java <auctionHouseName> <port> <bankHost> <bankPort> <itemInve
 java Agent.java <agentName> <initialBalance> <bankHost> <bankPort>
 ```
 
+4. **AutoBidder Agent Deployment**
+```bash
+java AutoBidderAgent.java <agentName> <initialBalance> <bankHost> <bankPort>
+```
 ### Configuration
 
 #### Item Inventory Format
@@ -72,3 +76,5 @@ made aware that they have lost the bid.
     java AuctionHouse.java <auctionHouseName> <auctionHousePort> <bankHost> <bankPort> <..\..\'items.txt'>
 
     java Agent.java <agentName> <initBalance> <bankHost> <bankPort>
+
+    java AutoBidderAgent.java <agentName> <initBalance> <bankHost> <bankPort>
