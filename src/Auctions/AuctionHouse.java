@@ -1,9 +1,13 @@
 package Auctions;
 
 import java.io.*;
-import java.nio.Buffer;
 import java.util.*;
 import java.net.*;
+
+/**
+ * Represents an Auction House that hosts auctions for items.
+ * It communicates with a bank for fund verification and agents for bids.
+ */
 
 public class AuctionHouse {
     private final List<Item> items;
@@ -14,6 +18,15 @@ public class AuctionHouse {
     private final int bankPort;
     private boolean activelyBidding = false;
 
+    /**
+     * Constructs an Auction House.
+     *
+     * @param name name of the auction house.
+     * @param port port for the auction house server.
+     * @param bankHost hostname of the bank.
+     * @param bankPort port of the bank.
+     * @param itemsFilePath the path to the file containing items for auction.
+     */
     public AuctionHouse (String name, int port, String bankHost, int bankPort,
                          String itemsFilePath) {
         this.name = name;
@@ -25,6 +38,11 @@ public class AuctionHouse {
         Collections.shuffle(items);
     }
 
+    /**
+     * Initializes the items available for auction from a file.
+     *
+     * @param filePath the path to the file containing item information.
+     */
     // Initialize items for auction house
     private void initItems(String filePath) {
         try (BufferedReader reader = new BufferedReader
@@ -52,7 +70,12 @@ public class AuctionHouse {
         }
     }
 
-    //Start the Server and Handle Agent Connections
+    /**
+     * Starts the auction house server and handles agent connections.
+     *
+     * @throws IOException
+     */
+    // Start the Server and Handle Agent Connections
     private void startServer() throws IOException {
         ServerSocket serverSocket = new ServerSocket(port);
         System.out.println("Auction House " + name + " on port " + port);
@@ -62,15 +85,18 @@ public class AuctionHouse {
             itemsForSale.add(items.removeFirst());
         }
 
-        //Looking For Clients
+        // Looking For Clients
         while(true){
             Socket clientSocket = serverSocket.accept();
             new Thread(new auctionHandler(clientSocket, this)).start();
         }
     }
 
+    /**
+     * Registers the auction house with the bank.
+     */
     private void registerWithBank() {
-        //Try Statement Inits the Input/Output Streams
+        // Try Statement Inits the Input/Output Streams
         try{
             Socket socket = new Socket(bankHost, bankPort);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
@@ -91,7 +117,9 @@ public class AuctionHouse {
         }
     }
 
-    // Deregister
+    /**
+     * Deregisters the auction house from the bank.
+     */
     private void deregisterWithBank() {
         try {
             Socket socket = new Socket(bankHost, bankPort);
@@ -107,6 +135,11 @@ public class AuctionHouse {
         }
     }
 
+    /**
+     * Retrieves the list of items currently for sale.
+     *
+     * @return string representation of items for sale.
+     */
     public synchronized String getItems(){
         StringBuilder sb = new StringBuilder();
         for (Item item: itemsForSale) {
@@ -122,6 +155,14 @@ public class AuctionHouse {
         // ADD LOGIC FOR COMMUNICATING THE MESSAGE.
     }
 
+    /**
+     * Handles placing a bid on an item.
+     *
+     * @param itemID ID of the item to bid on.
+     * @param bid bid amount.
+     * @param agentName name of the agent placing the bid.
+     * @return a response indicating the result of the bid.
+     */
     public synchronized String placeBid(int itemID, double bid,
                                         String agentName) {
         for (Item item: itemsForSale) {
@@ -198,24 +239,8 @@ public class AuctionHouse {
                 return "BID_ACCEPTED";
             }
         }
-        //Item Not Found
+        // Item Not Found
         return "BID_REJECTED";
-    }
-
-    public synchronized void setActivelyBidding(boolean isActive) {
-        this.activelyBidding = isActive;
-    }
-
-    private void waitForSafeExit() {
-        while (activelyBidding) {
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
-
-        System.out.println("No active bids. Safe to exit.");
     }
 
     public static void main(String[] args) {
@@ -319,14 +344,24 @@ public class AuctionHouse {
         }
     }
 
+    /**
+     * Represents an item in the auction house.
+     */
 
-    /*Inner Class for Recording Items*/
     class Item {
         private final int id;
         private final String description;
         private final double minimumBid;
         private double currentBid;
         private String highestBidder;
+
+        /**
+         * Constructs an Item.
+         *
+         * @param id ID of the item.
+         * @param description description of the item.
+         * @param minimumBid  the minimum bid for the item.
+         */
         public Item (int id, String description, double minimumBid) {
             this.id = id;
             this.description = description;
@@ -334,6 +369,7 @@ public class AuctionHouse {
             this.currentBid = 0;
             this.highestBidder = null;
         }
+
         public int getId() {return id;}
         public double getCurrentBid() {return currentBid;}
         public double getMinimumBid() {return minimumBid;}
