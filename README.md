@@ -54,13 +54,15 @@ Example:
 ## System Bugs and Future Enhancements
 
 ### Current Bugs
-- There is an out-of-order bug that occurs when you place a bid on an item, where the user has to input the command
-   GET_ITEMS again, as the list of items does not automatically update, showing the old version instead.
-- 
+- There is an out-of-order bug that occurs when you place a bid on an item, where the user has to input the command 
+GET_ITEMS again, as the list of items does not automatically update, showing the old version instead.
+- Bank and AuctionHouse are aware when an agent wins a bid and purchases an item, but a second agent is not 
+made aware that they have lost the bid.
 
 ### Future Improvements
 - Adding a GUI for better user interaction and smoother bidding processes.
 - Updating the list of items as soon as an agent bids on something in order to properly conduct an accurate auction. 
+- Fixing agent to agent notifications, such that agents are made aware when they are outbid. 
 
 
 ## USAGE REMINDER
