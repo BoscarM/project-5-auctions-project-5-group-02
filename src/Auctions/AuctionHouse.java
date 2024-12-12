@@ -122,8 +122,7 @@ public class AuctionHouse {
         // ADD LOGIC FOR COMMUNICATING THE MESSAGE.
     }
 
-    public synchronized String placeBid(int itemID, double bid,
-                                        String agentName) {
+    public synchronized String placeBid(int itemID, double bid, String agentName) {
         for (Item item: itemsForSale) {
             System.out.println("[DEBUG] Checking item: " + item.getId());
             if (item.getId() == itemID) {
@@ -138,29 +137,17 @@ public class AuctionHouse {
 
                 try {
                     Socket bankSocket = new Socket(bankHost, bankPort);
-                    PrintWriter out = new PrintWriter
-                                  (bankSocket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader
-                            (new InputStreamReader(bankSocket.getInputStream()));
+                    PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()));
 
-                    System.out.println("[DEBUG] Sending BLOCK_FUNDS command: " +
-                                        "BLOCK_FUNDS " + agentName + " " + bid);
+                    System.out.println("[DEBUG] Sending BLOCK_FUNDS command: BLOCK_FUNDS " + agentName + " " + bid);
                     out.println("BLOCK_FUNDS " + agentName + " " + bid);
                     String bankResponse = in.readLine();
                     System.out.println("[DEBUG] Bank response: " + bankResponse);
 
-                    if (bankResponse == null ||
-                            !bankResponse.startsWith("Funds blocked")) {
-                        // Revert account balance since block failed
-                        return "ERROR! UNABLE TO BLOCK FUNDS. " +
-                                (bankResponse != null ? bankResponse :
-                                                       "No response from bank");
+                    if (bankResponse == null || !bankResponse.startsWith("Funds blocked")) {
+                        return "ERROR! UNABLE TO BLOCK FUNDS. " + (bankResponse != null ? bankResponse : "No response from bank");
                     }
-
-                    // Optionally uncomment these lines if we need to close the sockets and writers.
-                    //in.close();
-                    //out.close();
-                    //bankSocket.close();
                 } catch (IOException e) {
                     e.printStackTrace();
                     return "ERROR! UNABLE TO CONTACT BANK TO BLOCK FUNDS.";
@@ -169,36 +156,44 @@ public class AuctionHouse {
                 String previousBidder = item.getHighestBidder();
                 item.setCurrentBid(bid, agentName);
 
-                // Logging
-                System.out.println("[LOG] Bid of " + bid + " placed by " +
-                                              agentName + " on item " + itemID);
+                System.out.println("[LOG] Bid of " + bid + " placed by " + agentName + " on item " + itemID);
                 System.out.println("[DEBUG] Bid accepted. Updated item: " + item);
 
                 if (previousBidder != null) {
                     outbidNotification(previousBidder, itemID);
                 }
 
+                // Create final references for use in lambda
+                final Item finalItem = item;
+                final String finalAgentName = agentName;
+
                 new Thread(() -> {
                     try {
                         Thread.sleep(30000); // Wait 30 sec
                         synchronized (this) {
-                            if (item.getHighestBidder().equals(agentName)) {
-                                items.remove(item);
+                            if (finalItem.getHighestBidder().equals(finalAgentName)) {
+                                // Remove the sold item from itemsForSale list
+                                itemsForSale.remove(finalItem);
+                                System.out.println("[LOG] Item " + itemID + " sold to " + finalAgentName);
 
-                                // Logging
-                                System.out.println("[LOG] Item " + itemID +
-                                                       " sold to " + agentName);
+                                // Add a new item from the items list if available
+                                if (!items.isEmpty()) {
+                                    Item newItem = items.removeFirst();
+                                    itemsForSale.add(newItem);
+                                    System.out.println("[LOG] Added new item for sale: " + newItem);
+                                }
 
+                                System.out.println("[LOG] Current items for sale count: " + itemsForSale.size());
                             }
                         }
                     } catch (InterruptedException e) {
                         e.printStackTrace();
                     }
                 }).start();
+
                 return "BID_ACCEPTED";
             }
         }
-        //Item Not Found
         return "BID_REJECTED";
     }
 
@@ -318,6 +313,22 @@ public class AuctionHouse {
             }
         }
     }
+
+    /**
+     * Replaces a sold item with a new item from the main list of items.
+     * This method is synchronized to ensure thread safety.
+     */
+public void replaceSoldItem() {
+    synchronized (this) {
+        // Only add a new item if we have items left in the main list
+        if (!items.isEmpty() && itemsForSale.size() < 3) {
+            Item newItem = items.removeFirst();
+            itemsForSale.add(newItem);
+            System.out.println("[LOG] Added new item for sale: " + newItem);
+        }
+    }
+}
+
 
 
     /*Inner Class for Recording Items*/
