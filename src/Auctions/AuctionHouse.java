@@ -5,6 +5,11 @@ import java.nio.Buffer;
 import java.util.*;
 import java.net.*;
 
+/**
+ * The AuctionHouse class represents an auction house that interacts with
+ * agents and the bank.
+ * It allows for item bidding, bank fund blocking, and agent notifications.
+ */
 public class AuctionHouse {
     private final List<Item> items;
     private List<Item> itemsForSale = new ArrayList<>();
@@ -13,6 +18,16 @@ public class AuctionHouse {
     private final String bankHost;
     private final int bankPort;
     private boolean activelyBidding = false;
+
+    /**
+     * Constructs an AuctionHouse object with the given parameters.
+     *
+     * @param name          The name of the auction house.
+     * @param port          The port number on which the auction house operates.
+     * @param bankHost      The host address of the bank.
+     * @param bankPort      The port number of the bank.
+     * @param itemsFilePath The file path to the list of items for auction.
+     */
 
     public AuctionHouse (String name, int port, String bankHost, int bankPort,
                          String itemsFilePath) {
@@ -25,7 +40,12 @@ public class AuctionHouse {
         Collections.shuffle(items);
     }
 
-    // Initialize items for auction house
+    /**
+     * Initializes the list of items for the auction house from a file.
+     *
+     * @param filePath The file path containing item details.
+     */
+
     private void initItems(String filePath) {
         try (BufferedReader reader = new BufferedReader
                                                    (new FileReader(filePath))) {
@@ -52,7 +72,12 @@ public class AuctionHouse {
         }
     }
 
-    //Start the Server and Handle Agent Connections
+    /**
+     * Starts the auction house server and listens for agent connections.
+     *
+     * @throws IOException If an I/O error occurs while starting the server.
+     */
+
     private void startServer() throws IOException {
         ServerSocket serverSocket = new ServerSocket(port);
         System.out.println("Auction House " + name + " on port " + port);
@@ -68,6 +93,10 @@ public class AuctionHouse {
             new Thread(new auctionHandler(clientSocket, this)).start();
         }
     }
+
+    /**
+     * Registers the auction house with the bank.
+     */
 
     private void registerWithBank() {
         //Try Statement Inits the Input/Output Streams
@@ -91,7 +120,10 @@ public class AuctionHouse {
         }
     }
 
-    // Deregister
+    /**
+     * De-registers the auction house from the bank.
+     */
+
     private void deregisterWithBank() {
         try {
             Socket socket = new Socket(bankHost, bankPort);
@@ -107,6 +139,12 @@ public class AuctionHouse {
         }
     }
 
+    /**
+     * Returns a string representation of the items currently for sale.
+     *
+     * @return A string listing the items for sale.
+     */
+
     public synchronized String getItems(){
         StringBuilder sb = new StringBuilder();
         for (Item item: itemsForSale) {
@@ -115,12 +153,27 @@ public class AuctionHouse {
         return sb.toString().trim();
     }
 
-    // Notify if someone has been outbid
+    /**
+     * Notifies an agent that they have been outbid on an item.
+     *
+     * @param agentName The name of the agent who has been outbid.
+     * @param itemID    The ID of the item.
+     */
+
     private void outbidNotification(String agentName, int itemID) {
         System.out.println("Notifying " + agentName + " of being outbid on item "
                                                                       + itemID);
         // ADD LOGIC FOR COMMUNICATING THE MESSAGE.
     }
+
+    /**
+     * Processes a bid placed on an item by an agent.
+     *
+     * @param itemID     The ID of the item being bid on.
+     * @param bid        The bid amount.
+     * @param agentName  The name of the agent placing the bid.
+     * @return A string indicating the success or failure of the bid.
+     */
 
     public synchronized String placeBid(int itemID, double bid, String agentName) {
         for (Item item: itemsForSale) {
@@ -197,9 +250,19 @@ public class AuctionHouse {
         return "BID_REJECTED";
     }
 
+    /**
+     * Sets whether the auction house is actively handling bids.
+     *
+     * @param isActive True if actively bidding, false otherwise.
+     */
+
     public synchronized void setActivelyBidding(boolean isActive) {
         this.activelyBidding = isActive;
     }
+
+    /**
+     * Waits until the auction house is safe to shut down.
+     */
 
     private void waitForSafeExit() {
         while (activelyBidding) {
@@ -212,6 +275,13 @@ public class AuctionHouse {
 
         System.out.println("No active bids. Safe to exit.");
     }
+
+    /**
+     * The main method for starting the AuctionHouse program.
+     *
+     * @param args Command-line arguments: <name> <port> <bankHost> <bankPort>
+     *                                                            <itemFile.txt>
+     */
 
     public static void main(String[] args) {
         if (args.length != 5) {
@@ -242,10 +312,22 @@ public class AuctionHouse {
         private final AuctionHouse auctionHouse;
         private String agentName; // adding to fix nonblocking funds issue
 
+        /**
+         * Constructs an auctionHandler for handling client connections.
+         *
+         * @param socket       The client socket connected to the auction house.
+         * @param auctionHouse The AuctionHouse instance handling the request.
+         */
+
         public auctionHandler(Socket socket, AuctionHouse auctionHouse) {
             this.socket = socket;
             this.auctionHouse = auctionHouse;
         }
+
+        /**
+         * The main logic for handling agent commands and communication.
+         * Processes the commands such as GET_ITEMS, PLACE_BID, and QUIT.
+         */
 
         @Override
         public void run() {
@@ -338,6 +420,16 @@ public void replaceSoldItem() {
         private final double minimumBid;
         private double currentBid;
         private String highestBidder;
+
+        /**
+         * Constructs an Item with the specified ID, description, and minimum
+         * bid amount.
+         *
+         * @param id           The unique identifier for the item.
+         * @param description  A brief description of the item.
+         * @param minimumBid   The minimum bid required to place a bid on items.
+         */
+
         public Item (int id, String description, double minimumBid) {
             this.id = id;
             this.description = description;
@@ -345,6 +437,9 @@ public void replaceSoldItem() {
             this.currentBid = 0;
             this.highestBidder = null;
         }
+
+        // Getters and setters.
+
         public int getId() {return id;}
         public double getCurrentBid() {return currentBid;}
         public double getMinimumBid() {return minimumBid;}
@@ -357,6 +452,13 @@ public void replaceSoldItem() {
         public String getHighestBidder() {
             return highestBidder == null ? "No Bidder" : highestBidder;
         }
+
+        /**
+         * Returns a string representation of the item, including its ID,
+         * description, minimum bid, current bid, and the highest bidder.
+         *
+         * @return A string containing the item's details.
+         */
 
         @Override
         public String toString() {

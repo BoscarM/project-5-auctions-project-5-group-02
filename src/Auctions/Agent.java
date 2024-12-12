@@ -1,9 +1,15 @@
 package Auctions;
 
-import java.awt.image.BufferedImageFilter;
 import java.io.*;
 import java.util.*;
 import java.net.*;
+
+/**
+ * The Agent class represents an agent that interacts with the bank and auction
+ * houses.
+ * It allows the agent to register with the bank, connect to auction houses,
+ * place bids, and manage funds.
+ */
 
 public class Agent {
     private static String bankHost;
@@ -11,6 +17,15 @@ public class Agent {
     private static String agentName;
     private static double initialBalance;
     private static Map<String, String> auctionHouses = new HashMap<>();
+
+    /**
+     * The main method for starting the Agent program.
+     * Accepts command-line arguments to initialize the agent.
+     *
+     * @param args Command-line arguments: <name> <initialBalance> <bankHost>
+     *                                                                <bankPort>
+     * @throws IOException If an I/O error occurs during the process.
+     */
 
     public static void main(String[] args) throws IOException {
         if(args.length != 4){
@@ -40,6 +55,14 @@ public class Agent {
             deregisterWithBank();
         }
     }
+
+    /**
+     * Interacts with the specified auction house by establishing a connection
+     * and processing user commands.
+     *
+     * @param auctionHost The host address of the auction house.
+     * @param auctionPort The port number of the auction house.
+     */
 
     private static void interactWithAuctionHouse(String auctionHost,
                                                  int auctionPort) {
@@ -179,6 +202,13 @@ public class Agent {
         }
     }
 
+    /**
+     * Handles notifications when the agent wins an auction.
+     *
+     * @param response    The response message indicating a win.
+     * @param auctionHost The host address of the auction house.
+     */
+
     private static void handleWinnerNotification(String response,
                                                  String auctionHost) {
         System.out.println("You won the auction!");
@@ -195,6 +225,12 @@ public class Agent {
             System.err.println("ERROR: Malformed WINNER response: " + response);
         }
     }
+
+    /**
+     * Registers the agent with the bank and gets the list of auction houses.
+     *
+     * @throws IOException If an error occurs during the registration process.
+     */
 
     private static void registerWithBank() throws IOException {
         Socket socket = null;
@@ -240,6 +276,12 @@ public class Agent {
         }
     }
 
+    /**
+     * Parses the auction house list and stores it in a map.
+     *
+     * @param response The response containing the list of auction houses.
+     */
+
     private static void parseAuctionHouses(String response) {
         auctionHouses.clear();
         String[] lines = response.split("\n");
@@ -250,6 +292,12 @@ public class Agent {
             }
         }
     }
+
+    /**
+     * Gets the agent's balance from the bank.
+     *
+     * @return A string containing the agent's balance or an error message.
+     */
 
     private static String getBalanceFromBank() {
         Socket socket = null;
@@ -286,6 +334,13 @@ public class Agent {
         }
     }
 
+    /**
+     * Transfers funds from the agent to the specified auction house.
+     *
+     * @param auctionHost The host address of the auction house.
+     * @param amount      The amount to transfer.
+     */
+
     private static void transferFunds(String auctionHost, double amount) {
         PrintWriter out = null;
         Socket socket = null;
@@ -314,6 +369,10 @@ public class Agent {
             }
         }
     }
+
+    /**
+     * De-registers the agent with the bank.
+     */
 
     private static void deregisterWithBank() {
         Socket socket = null;
