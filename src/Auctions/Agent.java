@@ -1,9 +1,14 @@
 package Auctions;
 
-import java.awt.image.BufferedImageFilter;
 import java.io.*;
 import java.util.*;
 import java.net.*;
+
+/**
+ * Represents an Agent that interacts with a bank and auction houses.
+ * Agents can register with a bank, interact with auction houses,
+ * place bids, and manage balances/funds.
+ */
 
 public class Agent {
     private static String bankHost;
@@ -12,6 +17,12 @@ public class Agent {
     private static double initialBalance;
     private static Map<String, String> auctionHouses = new HashMap<>();
 
+    /**
+     * Main entry point for the Agent.
+     *
+     * @param args command-line args: <name> <initialBalance> <bankHost> <bankPort>
+     * @throws IOException
+     */
     public static void main(String[] args) throws IOException {
         if(args.length != 4){
             System.out.println("USAGE: java Agent.java " +
@@ -23,28 +34,34 @@ public class Agent {
             bankPort = Integer.parseInt(args[3]);
         }
 
-        //Bank Registry
+        // bank registry
         registerWithBank();
 
-        //Connect to Auction Houses
+        // connect to AuctionHouse(s)
         try (Scanner scanner = new Scanner(System.in)) {
             System.out.println("Enter the Auction House host:");
             String auctionHost = scanner.nextLine();
             System.out.println("Enter the Auction House port:");
             int auctionPort = scanner.nextInt();
 
-            // interact w the selected auction house
+            // Interact with the selected auction house
             interactWithAuctionHouse(auctionHost, auctionPort);
         } finally {
-            // cleanup
+            // Cleanup
             deregisterWithBank();
         }
     }
 
+    /**
+     * Handles the interaction with a specified auction house.
+     *
+     * @param auctionHost hostname of the auction house.
+     * @param auctionPort port of the auction house.
+     */
     private static void interactWithAuctionHouse(String auctionHost,
                                                  int auctionPort) {
 
-        //validate connection first. Should validate for hostnames & ip address.
+        // Validate connection first. Should validate for hostnames & IP address.
         NetworkUtils.ConnectionResult result = NetworkUtils.validateConnection
                                                     (auctionHost, auctionPort);
         if (!result.success) {
@@ -179,6 +196,12 @@ public class Agent {
         }
     }
 
+    /**
+     * Handles notifications of winning an auction.
+     *
+     * @param response response string from the auction house.
+     * @param auctionHost hostname of the auction house.
+     */
     private static void handleWinnerNotification(String response,
                                                  String auctionHost) {
         System.out.println("You won the auction!");
@@ -196,6 +219,11 @@ public class Agent {
         }
     }
 
+    /**
+     * Registers the Agent with the bank and retrieves the list of available auction houses.
+     *
+     * @throws IOException
+     */
     private static void registerWithBank() throws IOException {
         Socket socket = null;
 
@@ -240,6 +268,11 @@ public class Agent {
         }
     }
 
+    /**
+     * Parses a list of auction houses into a map.
+     *
+     * @param response response string containing auction house details.
+     */
     private static void parseAuctionHouses(String response) {
         auctionHouses.clear();
         String[] lines = response.split("\n");
@@ -251,6 +284,11 @@ public class Agent {
         }
     }
 
+    /**
+     * Retrieves the Agent's current balance from the bank.
+     *
+     * @return string representation of the Agent's balance or an error message.
+     */
     private static String getBalanceFromBank() {
         Socket socket = null;
         PrintWriter out = null;
@@ -286,6 +324,12 @@ public class Agent {
         }
     }
 
+    /**
+     * Transfers funds to an auction house after winning an auction.
+     *
+     * @param auctionHost hostname of the auction house.
+     * @param amount amount to transfer.
+     */
     private static void transferFunds(String auctionHost, double amount) {
         PrintWriter out = null;
         Socket socket = null;
@@ -315,6 +359,9 @@ public class Agent {
         }
     }
 
+    /**
+     * Deregisters the Agent from the bank at the end of the session.
+     */
     private static void deregisterWithBank() {
         Socket socket = null;
 
