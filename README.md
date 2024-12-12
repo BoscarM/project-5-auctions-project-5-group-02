@@ -51,23 +51,16 @@ Example:
 3|Vintage Artwork|2500.00
 ```
 
-## System Limitations and Future Enhancements
+## System Bugs and Future Enhancements
 
-### Current Limitations
+### Current Bugs
 - There is an out-of-order bug that occurs when you place a bid on an item, where the user has to input the command
    GET_ITEMS again, as the list of items does not automatically update, showing the old version instead.
-- Bidder notification system requires optimization
-- Limited persistence capabilities
-- Basic user interface implementation
-- Network timeout handling needs enhancement
+- 
 
 ### Future Improvements
 - Adding a GUI for better user interaction and smoother bidding processes.
-
-2. Persistent data storage integration
-3. Advanced user interface development
-4. Comprehensive auction history tracking
-5. Enhanced network resilience features
+- Updating the list of items as soon as an agent bids on something in order to properly conduct an accurate auction. 
 
 
 ## USAGE REMINDER
