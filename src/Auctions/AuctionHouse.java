@@ -1,10 +1,13 @@
 package Auctions;
 
 import java.io.*;
-import java.nio.Buffer;
 import java.util.*;
 import java.net.*;
 
+/**
+ * Represents an Auction House that hosts auctions for items.
+ * It registers with a bank and interacts with agents for bidding activities.
+ */
 public class AuctionHouse {
     private final List<Item> items;
     private List<Item> itemsForSale = new ArrayList<>();
@@ -14,8 +17,16 @@ public class AuctionHouse {
     private final int bankPort;
     private boolean activelyBidding = false;
 
-    public AuctionHouse (String name, int port, String bankHost, int bankPort,
-                         String itemsFilePath) {
+    /**
+     * Constructs an AuctionHouse instance.
+     *
+     * @param name name of the auction house
+     * @param port port number the auction house listens on
+     * @param bankHost hostname of the bank
+     * @param bankPort port number of the bank
+     * @param itemsFilePath the file path containing the list of items
+     */
+    public AuctionHouse(String name, int port, String bankHost, int bankPort, String itemsFilePath) {
         this.name = name;
         this.port = port;
         this.bankHost = bankHost;
@@ -25,19 +36,20 @@ public class AuctionHouse {
         Collections.shuffle(items);
     }
 
-    // Initialize items for auction house
+    /**
+     * Initializes the list of items for the auction house from a file.
+     *
+     * @param filePath the path to the file containing item details
+     */
     private void initItems(String filePath) {
-        try (BufferedReader reader = new BufferedReader
-                                                   (new FileReader(filePath))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
             String line;
-
             while ((line = reader.readLine()) != null) {
                 String[] itemList = line.split("\\|");
                 if (itemList.length != 3) {
                     System.err.println("Invalid item format on line: " + line);
                     continue;
                 }
-
                 int itemID = Integer.parseInt(itemList[0].trim());
                 String itemDescription = itemList[1].trim();
                 double minBid = Double.parseDouble(itemList[2].trim());
@@ -45,90 +57,83 @@ public class AuctionHouse {
                 items.add(new Item(itemID, itemDescription, minBid));
             }
         } catch (IOException e) {
-            System.err.println("Error reading in items file: " + e.getMessage());
+            System.err.println("Error reading items file: " + e.getMessage());
         } catch (NumberFormatException e) {
-            System.err.println("Invalid number format in items file: "
-                                                              + e.getMessage());
+            System.err.println("Invalid number format in items file: " + e.getMessage());
         }
     }
 
-    //Start the Server and Handle Agent Connections
+    /**
+     * Starts the auction house server and handles client connections.
+     *
+     * @throws IOException
+     */
     private void startServer() throws IOException {
         ServerSocket serverSocket = new ServerSocket(port);
         System.out.println("Auction House " + name + " on port " + port);
         registerWithBank();
 
-        while (itemsForSale.size() != 3){
-            itemsForSale.add(items.removeFirst());
+        while (itemsForSale.size() < 3 && !items.isEmpty()) {
+            itemsForSale.add(items.remove(0));
         }
 
-        //Looking For Clients
-        while(true){
+        while (true) {
             Socket clientSocket = serverSocket.accept();
             new Thread(new auctionHandler(clientSocket, this)).start();
         }
     }
 
+    /**
+     * Registers the auction house with the bank.
+     */
     private void registerWithBank() {
-        //Try Statement Inits the Input/Output Streams
-        try{
+        try {
             Socket socket = new Socket(bankHost, bankPort);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
 
-            // Use NetworkUtils to get the proper host address
-            String host = NetworkUtils.getHostAddress(); //Get Host Name for Message
-            out.println("REGISTER_AUCTION_HOUSE " + name + " " + host +
-                                                                    " " + port);
-            System.out.println("REGISTER_AUCTION_HOUSE " + name + " " + host +
-                                                                    " " + port);
-
-            // Logging
-            System.out.println("[LOG] Sending REGISTER_AUCTION_HOUSE to Bank: "
-                                      + name + " " + bankHost + ":" + bankPort);
+            String host = NetworkUtils.getHostAddress();
+            out.println("REGISTER_AUCTION_HOUSE " + name + " " + host + " " + port);
+            System.out.println("[LOG] Registered Auction House: " + name);
         } catch (IOException e) {
             System.err.println("Cannot register with bank: " + e.getMessage());
             throw new RuntimeException(e);
         }
     }
 
-    // Deregister
-    private void deregisterWithBank() {
-        try {
-            Socket socket = new Socket(bankHost, bankPort);
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-
-            out.println("DEREGISTER_AUCTION_HOUSE " + name);
-            System.out.println("Auction house " + name + " deregistered with " +
-                                                                        "bank.");
-            //Optionally uncomment this line if we need to close the socket.
-            //socket.close();
-        } catch (IOException e) {
-            System.err.println("Cannot deregister with bank: " + e.getMessage());
-        }
-    }
-
-    public synchronized String getItems(){
+    /**
+     * Retrieves a string representation of items currently for sale.
+     *
+     * @return a formatted string of items
+     */
+    public synchronized String getItems() {
         StringBuilder sb = new StringBuilder();
-        for (Item item: itemsForSale) {
+        for (Item item : itemsForSale) {
             sb.append(item.toString()).append("\n");
         }
         return sb.toString().trim();
     }
 
-    // Notify if someone has been outbid
+    /**
+     * Sends a notification to an agent if they have been outbid.
+     *
+     * @param agentName name of the agent
+     * @param itemID ID of the item
+     */
     private void outbidNotification(String agentName, int itemID) {
-        System.out.println("Notifying " + agentName + " of being outbid on item "
-                                                                      + itemID);
-        // ADD LOGIC FOR COMMUNICATING THE MESSAGE.
+        System.out.println("Notifying " + agentName + " of being outbid on item " + itemID);
     }
 
-    public synchronized String placeBid(int itemID, double bid,
-                                        String agentName) {
-        for (Item item: itemsForSale) {
-            System.out.println("[DEBUG] Checking item: " + item.getId());
+    /**
+     * Processes a bid placed on an item.
+     *
+     * @param itemID ID of the item
+     * @param bid bid amount
+     * @param agentName name of the bidding agent
+     * @return a response indicating the result of the bid
+     */
+    public synchronized String placeBid(int itemID, double bid, String agentName) {
+        for (Item item : itemsForSale) {
             if (item.getId() == itemID) {
-                System.out.println("[DEBUG] Found item: " + item);
-
                 if (bid < item.getMinimumBid()) {
                     return "ERROR: Bid is below the minimum bid";
                 }
@@ -138,41 +143,21 @@ public class AuctionHouse {
 
                 try {
                     Socket bankSocket = new Socket(bankHost, bankPort);
-                    PrintWriter out = new PrintWriter
-                                  (bankSocket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader
-                            (new InputStreamReader(bankSocket.getInputStream()));
+                    PrintWriter out = new PrintWriter(bankSocket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(bankSocket.getInputStream()));
 
-                    System.out.println("[DEBUG] Sending BLOCK_FUNDS command: " +
-                                        "BLOCK_FUNDS " + agentName + " " + bid);
                     out.println("BLOCK_FUNDS " + agentName + " " + bid);
                     String bankResponse = in.readLine();
-                    System.out.println("[DEBUG] Bank response: " + bankResponse);
 
-                    if (bankResponse == null ||
-                            !bankResponse.startsWith("Funds blocked")) {
-                        // Revert account balance since block failed
-                        return "ERROR! UNABLE TO BLOCK FUNDS. " +
-                                (bankResponse != null ? bankResponse :
-                                                       "No response from bank");
+                    if (bankResponse == null || !bankResponse.startsWith("Funds blocked")) {
+                        return "ERROR: Unable to block funds.";
                     }
-
-                    // Optionally uncomment these lines if we need to close the sockets and writers.
-                    //in.close();
-                    //out.close();
-                    //bankSocket.close();
                 } catch (IOException e) {
-                    e.printStackTrace();
-                    return "ERROR! UNABLE TO CONTACT BANK TO BLOCK FUNDS.";
+                    return "ERROR: Unable to contact bank to block funds.";
                 }
 
                 String previousBidder = item.getHighestBidder();
                 item.setCurrentBid(bid, agentName);
-
-                // Logging
-                System.out.println("[LOG] Bid of " + bid + " placed by " +
-                                              agentName + " on item " + itemID);
-                System.out.println("[DEBUG] Bid accepted. Updated item: " + item);
 
                 if (previousBidder != null) {
                     outbidNotification(previousBidder, itemID);
@@ -180,48 +165,34 @@ public class AuctionHouse {
 
                 new Thread(() -> {
                     try {
-                        Thread.sleep(30000); // Wait 30 sec
+                        Thread.sleep(30000);
                         synchronized (this) {
                             if (item.getHighestBidder().equals(agentName)) {
-                                items.remove(item);
-
-                                // Logging
-                                System.out.println("[LOG] Item " + itemID +
-                                                       " sold to " + agentName);
-
+                                itemsForSale.remove(item);
                             }
                         }
                     } catch (InterruptedException e) {
-                        e.printStackTrace();
+                        Thread.currentThread().interrupt();
                     }
                 }).start();
                 return "BID_ACCEPTED";
             }
         }
-        //Item Not Found
         return "BID_REJECTED";
     }
 
+    /**
+     * Sets the actively bidding status.
+     *
+     * @param isActive true if bidding is active, false otherwise
+     */
     public synchronized void setActivelyBidding(boolean isActive) {
         this.activelyBidding = isActive;
     }
 
-    private void waitForSafeExit() {
-        while (activelyBidding) {
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
-
-        System.out.println("No active bids. Safe to exit.");
-    }
-
     public static void main(String[] args) {
         if (args.length != 5) {
-            System.out.println("USAGE: java AuctionHouse.java <name> <port> " +
-                                        "<bankHost> <bankPort> <itemFile.txt>");
+            System.out.println("USAGE: java AuctionHouse <name> <port> <bankHost> <bankPort> <itemFile.txt>");
             return;
         }
 
@@ -232,20 +203,20 @@ public class AuctionHouse {
         String itemsFilePath = args[4];
 
         try {
-            AuctionHouse auctionHouse = new AuctionHouse(name, port, bankHost,
-                                                       bankPort, itemsFilePath);
+            AuctionHouse auctionHouse = new AuctionHouse(name, port, bankHost, bankPort, itemsFilePath);
             auctionHouse.startServer();
-        } catch (IOException e){
-            System.err.println("Failed to start Auction House: "
-                                                              + e.getMessage());
+        } catch (IOException e) {
+            System.err.println("Failed to start Auction House: " + e.getMessage());
         }
     }
 
-    /*Inner Class for Handling Agents Connections*/
+    /**
+     * Handles connections with agents interacting with the auction house.
+     */
     private static class auctionHandler implements Runnable {
         private final Socket socket;
         private final AuctionHouse auctionHouse;
-        private String agentName; // adding to fix nonblocking funds issue
+        private String agentName;
 
         public auctionHandler(Socket socket, AuctionHouse auctionHouse) {
             this.socket = socket;
@@ -254,12 +225,9 @@ public class AuctionHouse {
 
         @Override
         public void run() {
-            try {
-                BufferedReader in = new BufferedReader(new InputStreamReader
-                                                     (socket.getInputStream()));
-                PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
 
-                // First message should be the agent's registration
                 String registration = in.readLine();
                 if (registration != null && registration.startsWith("REGISTER")) {
                     this.agentName = registration.split(" ")[1];
@@ -273,70 +241,73 @@ public class AuctionHouse {
 
                     switch (command) {
                         case "GET_ITEMS" -> {
-                           response = "GET_ITEMS\n" + auctionHouse.getItems() +
-                                                                        "\nEND";
-                            System.out.println("[DEBUG] Sending items: \n" +
-                                                       auctionHouse.getItems());
+                            response = "GET_ITEMS\n" + auctionHouse.getItems() + "\nEND";
                             out.println(response);
                         }
                         case "PLACE_BID" -> {
-                            System.out.println("[DEBUG] Received PLACE_BID " +
-                                                         "command: " + request);
                             if (actions.length < 3) {
-                                response = "ERROR! Invalid command.";
+                                response = "ERROR: Invalid command.";
                             } else {
                                 try {
                                     int itemID = Integer.parseInt(actions[1]);
-                                    double bidAmount = Double.parseDouble
-                                                                   (actions[2]);
-                                    response = auctionHouse.placeBid(itemID,
-                                                     bidAmount, this.agentName);
+                                    double bidAmount = Double.parseDouble(actions[2]);
+                                    response = auctionHouse.placeBid(itemID, bidAmount, this.agentName);
                                 } catch (NumberFormatException e) {
-                                    response = "ERROR: Invalid number format";
+                                    response = "ERROR: Invalid number format.";
                                 }
                             }
-                            out.println(response);  // Just send the bid response
+                            out.println(response);
                         }
                         case "QUIT" -> {
                             response = "Disconnecting from the Auction House.";
+                            out.println(response);
                             break;
                         }
-                        default -> response = "ERROR! Unknown command.";
+                        default -> {
+                            response = "ERROR: Unknown command.";
+                            out.println(response);
+                        }
                     }
-
-                    out.println(response);
 
                     if (command.equals("QUIT")) {
                         break;
                     }
                 }
-                //Optionally uncomment this line if we need to close the reader/writers.
-                in.close();
-                out.close();
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
     }
 
-
-    /*Inner Class for Recording Items*/
+    /**
+     * Represents an item available for bidding in the auction house.
+     */
     class Item {
         private final int id;
         private final String description;
         private final double minimumBid;
         private double currentBid;
         private String highestBidder;
-        public Item (int id, String description, double minimumBid) {
+
+        public Item(int id, String description, double minimumBid) {
             this.id = id;
             this.description = description;
             this.minimumBid = minimumBid;
             this.currentBid = 0;
             this.highestBidder = null;
         }
-        public int getId() {return id;}
-        public double getCurrentBid() {return currentBid;}
-        public double getMinimumBid() {return minimumBid;}
+
+        public int getId() {
+            return id;
+        }
+
+        public double getCurrentBid() {
+            return currentBid;
+        }
+
+        public double getMinimumBid() {
+            return minimumBid;
+        }
 
         public void setCurrentBid(double currentBid, String highestBidder) {
             this.currentBid = currentBid;
@@ -350,9 +321,9 @@ public class AuctionHouse {
         @Override
         public String toString() {
             return "Item ID: " + id + ", Description: " + description +
-                                                ", Minimum Bid: " + minimumBid +
-                ", Current Bid: " + currentBid + " by " +
-                          (highestBidder == null ? "No Bidder" : highestBidder);
+                    ", Minimum Bid: " + minimumBid +
+                    ", Current Bid: " + currentBid + " by " +
+                    (highestBidder == null ? "No Bidder" : highestBidder);
         }
     }
 }
